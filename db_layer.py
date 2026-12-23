@@ -4,11 +4,15 @@ Uses the standard sqlite3 module (Python DB-API 2.0, PEP 249) against schema.sql
 """
 
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "booknest.db"
 SCHEMA_PATH = BASE_DIR / "schema.sql"
+
+# Fine per day late, by member type (from the scenario).
+FINE_PER_DAY = {"Student": 5, "Staff": 2}
 
 
 # ---------------------------------------------------------------------------
@@ -89,6 +93,55 @@ def safe_lookup(email):
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# D4. Returning a book in one transaction
+# ---------------------------------------------------------------------------
+
+def return_book(conn, loan_id, return_date):
+    """Return a loan on return_date and give back the fine.
+
+    Looks up the loan, works out days late and the fine for the member's
+    type, then updates the loan and the book's available count. All of it
+    is one transaction: COMMIT on success, ROLLBACK on any error.
+    Raises ValueError if the loan does not exist or is already returned.
+    """
+    cur = conn.cursor()
+    try:
+        cur.execute("BEGIN")
+        cur.execute(
+            """
+            SELECT l.book_id, l.due_date, l.return_date, m.member_type
+            FROM   loans   AS l
+            JOIN   members AS m ON m.member_id = l.member_id
+            WHERE  l.loan_id = ?
+            """,
+            (loan_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ValueError(f"Loan {loan_id} does not exist")
+        book_id, due_date, already_returned, member_type = row
+        if already_returned is not None:
+            raise ValueError(f"Loan {loan_id} was already returned on {already_returned}")
+
+        days_late = max(0, (date.fromisoformat(return_date) - date.fromisoformat(due_date)).days)
+        fine = days_late * FINE_PER_DAY[member_type]
+
+        cur.execute(
+            "UPDATE loans SET return_date = ?, fine = ? WHERE loan_id = ? AND return_date IS NULL",
+            (return_date, fine, loan_id),
+        )
+        cur.execute(
+            "UPDATE books SET available = available + 1 WHERE book_id = ?",
+            (book_id,),
+        )
+        conn.commit()
+        return fine
+    except Exception:
+        conn.rollback()
+        raise
+
+
 if __name__ == "__main__":
     print("=== D1. get_connection() and setup() ===")
     setup()
@@ -123,3 +176,35 @@ if __name__ == "__main__":
         print(f"  safe_lookup   -> {len(safe_rows)} row(s)")
         for row in safe_rows:
             print(f"    {row}")
+
+    print("\n=== D4. return_book(conn, loan_id, return_date) ===")
+
+    def show_state(label):
+        print(f"  {label}")
+        rows = conn.execute(
+            """
+            SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
+            FROM   loans AS l JOIN books AS b ON b.book_id = l.book_id
+            WHERE  l.loan_id IN ('L02', 'L05') ORDER BY l.loan_id
+            """
+        ).fetchall()
+        for loan_id, book_id, return_date, fine, available in rows:
+            print(f"    {loan_id} ({book_id}): return_date={return_date}, fine={fine}, book available={available}")
+        loans_count = conn.execute("SELECT COUNT(*) FROM loans").fetchone()[0]
+        total_available = conn.execute("SELECT SUM(available) FROM books").fetchone()[0]
+        print(f"    loans rows={loans_count}, total available copies={total_available}")
+
+    show_state("Before:")
+    for loan_id in ("L02", "L05"):
+        fine = return_book(conn, loan_id, "2026-12-15")
+        print(f"  return_book(conn, {loan_id!r}, '2026-12-15') -> COMMITTED, fine Rs.{fine}")
+    show_state("After the two returns:")
+
+    for loan_id in ("L02", "L99"):
+        try:
+            return_book(conn, loan_id, "2026-12-15")
+        except ValueError as error:
+            print(f"  return_book(conn, {loan_id!r}, '2026-12-15') -> REJECTED and rolled back: {error}")
+    print(f"  conn.in_transaction after the rejections -> {conn.in_transaction}")
+    show_state("After the two rejected attempts (unchanged):")
+    conn.close()

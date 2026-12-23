@@ -1487,3 +1487,81 @@ email = "x' OR '1'='1"
     ('M106', 'Faizal A', 'faizal@example.com')
   safe_lookup   -> 0 row(s)
 ```
+
+---
+
+### D4. `return_book(conn, loan_id, return_date)`: one transaction
+
+```python
+cur = conn.cursor()
+try:
+    cur.execute("BEGIN")
+    # 1. Look up the loan and the member's type (parameterised)
+    cur.execute("""SELECT l.book_id, l.due_date, l.return_date, m.member_type
+                   FROM loans AS l JOIN members AS m ON m.member_id = l.member_id
+                   WHERE l.loan_id = ?""", (loan_id,))
+    row = cur.fetchone()
+    if row is None:
+        raise ValueError(f"Loan {loan_id} does not exist")
+    book_id, due_date, already_returned, member_type = row
+    if already_returned is not None:
+        raise ValueError(f"Loan {loan_id} was already returned on {already_returned}")
+
+    # 2. Days late and fine for that member type
+    days_late = max(0, (date.fromisoformat(return_date) - date.fromisoformat(due_date)).days)
+    fine = days_late * FINE_PER_DAY[member_type]          # {"Student": 5, "Staff": 2}
+
+    # 3. Update the loan and the book
+    cur.execute("UPDATE loans SET return_date = ?, fine = ? WHERE loan_id = ? AND return_date IS NULL",
+                (return_date, fine, loan_id))
+    cur.execute("UPDATE books SET available = available + 1 WHERE book_id = ?", (book_id,))
+    conn.commit()                                         # success: save both updates
+    return fine
+except Exception:
+    conn.rollback()                                       # any error: undo everything
+    raise
+```
+
+**Steps:**
+1. **`BEGIN`** starts the transaction, so the lookup and both updates form one unit.
+2. **Look up** the loan, joined to `members` to get the member type. A missing loan or one that's already returned raises `ValueError`.
+3. **Calculate:** days late = return date − due date, never below 0, so an early return costs nothing. Fine = days late × Rs.5 (Student) or Rs.2 (Staff).
+4. **Update** both tables: the loan's `return_date` and `fine`, and the book's `available + 1`.
+5. **`commit()`** if everything worked. **`rollback()`** on *any* exception, whether it's one of our `ValueError`s or a database error such as a CHECK failure. The error is then re-raised so the caller knows the return didn't happen.
+
+**The fines:**
+- **L02:** Anitha R, Student, due 2026-12-04. 11 days late × Rs.5 = **Rs.55**.
+- **L05:** Bharath K, Staff, due 2026-12-09. 6 days late × Rs.2 = **Rs.12**.
+
+Both match the self-check, and L02's Rs.55 also matches the SQL transaction in A8.
+
+**The rejected attempts:**
+- **L02 again** is rejected because its `return_date` is already set. Without this check, the second return would add a second copy of B03 to the shelf that doesn't exist.
+- **L99** is rejected because no such loan exists.
+
+In both cases `rollback()` ran. The output shows `conn.in_transaction` is `False` afterwards, so no half-open transaction is left behind. The before/after check also shows nothing changed: the same return dates and fines, 12 loan rows, and 11 available copies in total. Both rejections happen *before* any UPDATE runs. The same `except` / `rollback()` would also undo the loan update if the book update failed after it, so the two tables can never disagree.
+
+The `AND return_date IS NULL` in the UPDATE is a second safeguard: even without the Python check, an already-returned loan would not be updated again.
+
+**Output:**
+
+```
+=== D4. return_book(conn, loan_id, return_date) ===
+  Before:
+    L02 (B03): return_date=None, fine=0, book available=1
+    L05 (B04): return_date=None, fine=0, book available=1
+    loans rows=12, total available copies=9
+  return_book(conn, 'L02', '2026-12-15') -> COMMITTED, fine Rs.55
+  return_book(conn, 'L05', '2026-12-15') -> COMMITTED, fine Rs.12
+  After the two returns:
+    L02 (B03): return_date=2026-12-15, fine=55, book available=2
+    L05 (B04): return_date=2026-12-15, fine=12, book available=2
+    loans rows=12, total available copies=11
+  return_book(conn, 'L02', '2026-12-15') -> REJECTED and rolled back: Loan L02 was already returned on 2026-12-15
+  return_book(conn, 'L99', '2026-12-15') -> REJECTED and rolled back: Loan L99 does not exist
+  conn.in_transaction after the rejections -> False
+  After the two rejected attempts (unchanged):
+    L02 (B03): return_date=2026-12-15, fine=55, book available=2
+    L05 (B04): return_date=2026-12-15, fine=12, book available=2
+    loans rows=12, total available copies=11
+```
