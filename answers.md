@@ -1045,3 +1045,61 @@ binary_search(ISBNS, 'ISBN-2000') -> index -1, steps 4
 ```
 
 **Why binary search needs a sorted list:** throwing away half the list is only safe if the order guarantees the target can't be there. In a sorted list, everything left of the middle is smaller and everything right of it is bigger, so one comparison tells you which side to keep. In an unsorted list, the target could sit on either side, so discarding a half could throw it away and give a wrong "not found". Here the ISBNs happen to be stored in order, and they compare correctly as strings because they all have the same `ISBN-` prefix and four digits.
+
+---
+
+### C2. Sorting
+
+#### (a) Insertion sort on [7, 3, 9, 1, 5]
+
+**How it works:** the left part of the list is kept sorted. Each pass takes the next item (the *key*), shifts every bigger item in the sorted part one place to the right, and drops the key into the gap.
+
+**Hand trace** (the sorted part is everything up to and including the key's new position):
+
+| Pass | Key | What happens | List after the pass |
+|---|---|---|---|
+| start | – | – | [7, 3, 9, 1, 5] |
+| 1 | 3 | 7 > 3, so 7 shifts right; 3 goes to index 0 | [3, 7, 9, 1, 5] |
+| 2 | 9 | 7 < 9, so nothing moves; 9 stays | [3, 7, 9, 1, 5] |
+| 3 | 1 | 9, 7 and 3 are all > 1, so all three shift right; 1 goes to index 0 | [1, 3, 7, 9, 5] |
+| 4 | 5 | 9 and 7 shift right; 3 < 5 stops it; 5 goes to index 2 | [1, 3, 5, 7, 9] |
+
+4 passes for 5 items (n − 1 passes). The function `insertion_sort(items, show_passes=True)` prints the list after every pass, and its output (below) matches the hand trace line for line. It works on a copy, so the original list is not changed.
+
+#### (b) Bubble sort and selection sort compared with insertion sort
+
+- **Bubble sort:** repeatedly compares *neighbouring* pairs and swaps them if they're in the wrong order, so the largest item "bubbles" to the end on each pass. Insertion sort instead takes one new item and slides it back into an already sorted left part.
+- **Selection sort:** each pass scans the whole unsorted part to *find the smallest* item, then makes one swap to put it in place. It always does about n²/2 comparisons, even on a sorted list, whereas insertion sort stops early and is O(n) on an already sorted list.
+
+#### (c) `sorted()` with a key: genre A to Z, then price highest first
+
+```python
+sorted(books, key=lambda book: (book["genre"], -book["price"]))
+```
+
+The key gives each book a tuple, and Python compares tuples item by item: first the genre (A to Z), and only when genres tie, the second item. Negating the price makes the highest price the smallest number, so it comes first, while the genre still sorts ascending. One `sorted()` call handles both orders.
+
+**Output:**
+
+```
+=== C2. Sorting ===
+(a) insertion_sort([7, 3, 9, 1, 5]), list after every pass:
+  pass 1 (key 3): [3, 7, 9, 1, 5]
+  pass 2 (key 9): [3, 7, 9, 1, 5]
+  pass 3 (key 1): [1, 3, 7, 9, 5]
+  pass 4 (key 5): [1, 3, 5, 7, 9]
+  result: [1, 3, 5, 7, 9]
+  matches the hand trace -> True
+  original list unchanged -> [7, 3, 9, 1, 5]
+(c) sort_books_by_genre_then_price(BOOKS):
+  Data          600  Python for Data
+  Data          520  Cloud Basics
+  Data          420  Data Stories
+  Fiction       380  Never Odd or Even
+  Fiction       350  The Silent River
+  Fiction       310  Hill Station Tales
+  Fiction       299  Monsoon Letters
+  Programming   650  Algorithms Made Easy
+  Programming   550  Python Crash Path
+  Programming   480  Learning SQL Fast
+```

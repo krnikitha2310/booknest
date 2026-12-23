@@ -57,6 +57,42 @@ def binary_search(sorted_items, target):
     return -1, steps
 
 
+# ---------------------------------------------------------------------------
+# C2. Sorting
+# ---------------------------------------------------------------------------
+
+def insertion_sort(items, show_passes=False):
+    """Return a new list with items in ascending order (insertion sort).
+
+    Pass i takes items[i] (the key) and shifts every larger item in the
+    sorted left part one place right, then drops the key into the gap.
+    With show_passes=True it prints the list after every pass.
+    Time O(n^2) worst/average (each key may shift past all earlier items),
+    O(n) if already sorted. Space O(n) for the copy (the sort itself is in place).
+    """
+    result = list(items)
+    for i in range(1, len(result)):
+        key = result[i]
+        j = i - 1
+        while j >= 0 and result[j] > key:
+            result[j + 1] = result[j]
+            j -= 1
+        result[j + 1] = key
+        if show_passes:
+            print(f"  pass {i} (key {key}): {result}")
+    return result
+
+
+def sort_books_by_genre_then_price(books):
+    """Return books ordered by genre A to Z, then price highest first.
+
+    The key is a tuple: genre ascending, then -price so that higher
+    prices come first within a genre.
+    Time O(n log n) (Timsort). Space O(n) for the new list.
+    """
+    return sorted(books, key=lambda book: (book["genre"], -book["price"]))
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -65,3 +101,15 @@ if __name__ == "__main__":
     for target in ("ISBN-1008", "ISBN-2000"):
         index, steps = binary_search(ISBNS, target)
         print(f"binary_search(ISBNS, {target!r}) -> index {index}, steps {steps}")
+
+    print("\n=== C2. Sorting ===")
+    numbers = [7, 3, 9, 1, 5]
+    print(f"(a) insertion_sort({numbers}), list after every pass:")
+    sorted_numbers = insertion_sort(numbers, show_passes=True)
+    print(f"  result: {sorted_numbers}")
+    hand_trace_result = [1, 3, 5, 7, 9]
+    print(f"  matches the hand trace -> {sorted_numbers == hand_trace_result}")
+    print(f"  original list unchanged -> {numbers}")
+    print("(c) sort_books_by_genre_then_price(BOOKS):")
+    for book in sort_books_by_genre_then_price(BOOKS):
+        print(f"  {book['genre']:<12} {book['price']:>4}  {book['title']}")
