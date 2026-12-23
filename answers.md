@@ -1326,3 +1326,34 @@ Remember each answer the first time it's worked out, and look it up after that. 
     naive fib(35)    -> 9227465 in 5.817 s
     fib_memo(35)     -> 9227465 in 0.000222 s
 ```
+
+---
+
+### C8. Big-O table
+
+n = number of items (books, ISBNs, loans or members); g = number of distinct genres; d = number of digits; s = number of sections in the shelf. "Average" means the usual case for hash lookups, which can degrade only in rare collision cases.
+
+| Q | Function | Time | Space | Reason |
+|---|---|---|---|---|
+| C1 | `linear_search(items, target)` | O(n) | O(1) | May have to check every item before finding the target or giving up. |
+| C1 | `binary_search(sorted_items, target)` | O(log n) | O(1) | The search range halves each step; only three indexes are stored. |
+| C2 | `insertion_sort(items)` | O(n²) worst/avg, O(n) best | O(n) | Each key may shift past all earlier items; already sorted means no shifts. Space is the copy, and the sorting itself is in place. |
+| C2 | `sort_books_by_genre_then_price(books)` | O(n log n) | O(n) | `sorted()` uses Timsort and returns a new list. |
+| C3 | `is_palindrome_title(title)` | O(n) | O(1) | Each character is visited at most once by one of the two pointers, with no reversed copy. |
+| C4 | `genre_frequency(books)` | O(n) | O(g) | One pass with O(1) average dict updates; one entry per genre. |
+| C4 | `find_duplicates(isbns)` | O(n) | O(n) | One pass with O(1) average set lookups; `seen` can hold every ISBN. |
+| C4 | `two_sum_budget(books, budget)` | O(n) | O(n) | One pass; each "needed price" check is an O(1) average dict lookup. |
+| C4 | `group_by_author(books)` | O(n) | O(n) | One pass; every title is stored once in some author's list. |
+| C5 | `UndoStack.push` | O(1) amortised | O(1) | `list.append` at the end; an occasional resize averages out. |
+| C5 | `UndoStack.pop` / `peek` / `is_empty` | O(1) | O(1) | Works only at the end of the list, so nothing shifts. |
+| C5 | `Waitlist.join` / `next_member` / `length` | O(1) | O(1) | A deque adds at the back and removes at the front without shifting. |
+| C6 | `Node(data)` | O(1) | O(1) | Stores one value and one link. |
+| C6 | `LoanHistory.append` | O(n) | O(1) | No tail pointer, so it walks to the last node first. |
+| C6 | `LoanHistory.to_list` | O(n) | O(n) | Visits every node and builds a list of n items. |
+| C6 | `LoanHistory.count` | O(n) | O(1) | Visits every node, keeping only a counter. |
+| C7 | `sum_of_digits(n)` | O(d) | O(d) | One call per digit; d calls wait on the call stack. |
+| C7 | `count_books(shelf)` | O(s) | O(depth) | Every section is visited once; the stack is as deep as the nesting. |
+| C7 | `fib(n)` (naive) | O(2ⁿ) | O(n) | Two calls per call, repeating the same work; at most n calls are on the stack at once. |
+| C7 | `fib_memo(n)` | O(n) | O(n) | Each value from 0 to n is computed once and cached. |
+
+The same complexities appear in each function's docstring in [dsa_tools.py](dsa_tools.py).
