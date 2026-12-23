@@ -598,3 +598,24 @@ id | parent | notused | detail
 **Low-selectivity column:** an index on `members.member_type` would not help. It has only two values, `Student` and `Staff`, so a search would still match roughly half the table. Reading the index and then jumping to each row is no faster than just scanning, and often slower.
 
 **The cost is still paid:** every `INSERT`, `UPDATE` and `DELETE` on `members` must also update that index, and the index takes up disk space. So it slows down writes without speeding up reads.
+
+---
+
+## Part B: Python + OOP
+
+### B1. Setup & basics
+
+See [README.md](README.md). It gives the exact commands to create and activate a venv on Windows (PowerShell and Command Prompt) and on macOS/Linux, and to install from [requirements.txt](requirements.txt).
+
+`requirements.txt` lists no packages because BookNest uses only the standard library (`abc`, `functools`, `sqlite3`). The install step still runs cleanly in a fresh venv.
+
+The code follows the same basics throughout: 4-space indentation, f-strings for all formatted output, and meaningful names (for example `borrow_limit`, `fine_per_day`, `books_on_loan`).
+
+**Output:** created a fresh venv and installed from `requirements.txt`:
+
+```
+> python -m venv .venv
+> .\.venv\Scripts\Activate.ps1
+(.venv) > python -m pip install -r requirements.txt
+(no packages to install - completed without errors)
+```

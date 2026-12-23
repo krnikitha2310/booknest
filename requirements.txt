@@ -1,0 +1,3 @@
+# BookNest uses only the Python 3 standard library (abc, functools, sqlite3).
+# No third-party packages are needed; this file is kept so the standard
+# "pip install -r requirements.txt" step works in a fresh virtual environment.
