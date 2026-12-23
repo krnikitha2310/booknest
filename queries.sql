@@ -121,79 +121,39 @@ ORDER  BY name;
 -- =====================================================================
 -- A8. DML & transactions
 -- Run on a freshly loaded schema.sql (these statements change data).
+-- Fine for L02: due 2026-12-04, returned 2026-12-15 = 11 days late;
+--               Anitha is a Student (Rs.5/day) -> 11 x 5 = Rs.55.
 -- =====================================================================
 
--- A8(a) Before: state of loan L02 and its book B03.
-SELECT l.loan_id, l.book_id, l.due_date, l.return_date, l.fine,
-       b.copies, b.available
+-- A8(a) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
+SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
 FROM   loans AS l
 JOIN   books AS b ON b.book_id = l.book_id
-WHERE  l.loan_id = 'L02';
+WHERE  l.loan_id IN ('L02', 'L03')
+ORDER  BY l.loan_id;
 
--- A8(a) Work out the fine: Anitha is a Student (Rs.5 per day late).
-SELECT l.loan_id, m.name, m.member_type, l.due_date,
-       '2026-12-15' AS return_date,
-       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER) AS days_late,
-       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER) * 5 AS fine
-FROM   loans   AS l
-JOIN   members AS m ON m.member_id = l.member_id
-WHERE  l.loan_id = 'L02';
-
--- A8(a) Transaction 1: Anitha returns L02 on 2026-12-15 -> COMMIT.
+-- Transaction 1: Anitha returns L02 on 2026-12-15 -> COMMIT.
 BEGIN TRANSACTION;
-
--- Fine = 11 days late x Rs.5 (Student) = 55
-UPDATE loans
-SET    return_date = '2026-12-15',
-       fine        = 55
-WHERE  loan_id = 'L02'
-  AND  return_date IS NULL;
-
-UPDATE books
-SET    available = available + 1
+UPDATE loans SET return_date = '2026-12-15', fine = 55
+WHERE  loan_id = 'L02' AND return_date IS NULL;
+UPDATE books SET available = available + 1
 WHERE  book_id = 'B03';
-
 COMMIT;
 
--- A8(a) After COMMIT: L02 is returned with fine 55; B03 available 1 -> 2.
-SELECT l.loan_id, l.book_id, l.due_date, l.return_date, l.fine,
-       b.copies, b.available
-FROM   loans AS l
-JOIN   books AS b ON b.book_id = l.book_id
-WHERE  l.loan_id = 'L02';
-
--- A8(b) Before transaction 2: state of loan L03 and its book B06.
-SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
-FROM   loans AS l
-JOIN   books AS b ON b.book_id = l.book_id
-WHERE  l.loan_id = 'L03';
-
--- A8(b) Transaction 2: same kind of change for L03, then ROLLBACK.
+-- Transaction 2: same kind of change for L03 -> ROLLBACK.
 BEGIN TRANSACTION;
-
-UPDATE loans
-SET    return_date = '2026-12-15',
-       fine        = 0
-WHERE  loan_id = 'L03'
-  AND  return_date IS NULL;
-
-UPDATE books
-SET    available = available + 1
+UPDATE loans SET return_date = '2026-12-15', fine = 0
+WHERE  loan_id = 'L03' AND return_date IS NULL;
+UPDATE books SET available = available + 1
 WHERE  book_id = 'B06';
-
--- A8(b) Inside transaction 2 (not yet committed): changes are visible here.
-SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
-FROM   loans AS l
-JOIN   books AS b ON b.book_id = l.book_id
-WHERE  l.loan_id = 'L03';
-
 ROLLBACK;
 
--- A8(b) After ROLLBACK: proof nothing changed (same as "before").
+-- A8(b) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
 SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
 FROM   loans AS l
 JOIN   books AS b ON b.book_id = l.book_id
-WHERE  l.loan_id = 'L03';
+WHERE  l.loan_id IN ('L02', 'L03')
+ORDER  BY l.loan_id;
 
 -- =====================================================================
 -- A9. Indexes

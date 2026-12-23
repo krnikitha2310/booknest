@@ -461,108 +461,58 @@ The inner query finds the members with an open loan whose due date has passed: L
 
 Statements: [queries.sql](queries.sql), section A8. Run them on a freshly loaded `schema.sql`, because they change data.
 
-#### Working out the fine
-
-- L02 (*The Silent River*, B03) was due on **2026-12-04** and is returned on **2026-12-15**, so it is **11 days late**.
-- Anitha R is a **Student**, so the fine is Rs.5 per day: 11 × 5 = **Rs.55**.
-- In SQL: `julianday('2026-12-15') - julianday(due_date)` = 11.
-
-```
-loan_id | name     | member_type | due_date   | return_date | days_late | fine
---------+----------+-------------+------------+-------------+-----------+-----
-L02     | Anitha R | Student     | 2026-12-04 | 2026-12-15  | 11        | 55
-(1 rows)
-```
-
-#### A8(a) Transaction 1: return L02, then COMMIT
+**Fine for L02:** it was due on 2026-12-04 and returned on 2026-12-15, so it is **11 days late**. Anitha R is a **Student** (Rs.5 per day), so the fine is 11 × 5 = **Rs.55**.
 
 ```sql
+-- Transaction 1: Anitha returns L02 on 2026-12-15 -> COMMIT.
 BEGIN TRANSACTION;
-
--- Fine = 11 days late x Rs.5 (Student) = 55
-UPDATE loans
-SET    return_date = '2026-12-15',
-       fine        = 55
-WHERE  loan_id = 'L02'
-  AND  return_date IS NULL;
-
-UPDATE books
-SET    available = available + 1
+UPDATE loans SET return_date = '2026-12-15', fine = 55
+WHERE  loan_id = 'L02' AND return_date IS NULL;
+UPDATE books SET available = available + 1
 WHERE  book_id = 'B03';
-
 COMMIT;
+
+-- Transaction 2: same kind of change for L03 -> ROLLBACK.
+BEGIN TRANSACTION;
+UPDATE loans SET return_date = '2026-12-15', fine = 0
+WHERE  loan_id = 'L03' AND return_date IS NULL;
+UPDATE books SET available = available + 1
+WHERE  book_id = 'B06';
+ROLLBACK;
 ```
 
-Output (before, the statements run, after):
+The same SELECT on L02 and L03 runs before and after both transactions. Output:
 
 ```
-A8(a) Before: state of loan L02 and its book B03.
-loan_id | book_id | due_date   | return_date | fine | copies | available
---------+---------+------------+-------------+------+--------+----------
-L02     | B03     | 2026-12-04 | None        | 0    | 3      | 1
-(1 rows)
+A8(a) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
+loan_id | book_id | return_date | fine | available
+--------+---------+-------------+------+----------
+L02     | B03     | None        | 0    | 1
+L03     | B06     | None        | 0    | 0
+(2 rows)
 
 > BEGIN TRANSACTION;
 > UPDATE loans SET return_date = '2026-12-15', fine = 55 WHERE loan_id = 'L02' AND return_date IS NULL;   [rows changed: 1]
 > UPDATE books SET available = available + 1 WHERE book_id = 'B03';   [rows changed: 1]
 > COMMIT;
-
-A8(a) After COMMIT: L02 is returned with fine 55; B03 available 1 -> 2.
-loan_id | book_id | due_date   | return_date | fine | copies | available
---------+---------+------------+-------------+------+--------+----------
-L02     | B03     | 2026-12-04 | 2026-12-15  | 55   | 3      | 2
-(1 rows)
-```
-
-(`None` is how Python prints NULL.) The `AND return_date IS NULL` guard means a loan that has already been returned can't be "returned" again.
-
-#### A8(b) Transaction 2: changes made, then ROLLBACK
-
-```sql
-BEGIN TRANSACTION;
-
-UPDATE loans
-SET    return_date = '2026-12-15',
-       fine        = 0
-WHERE  loan_id = 'L03'
-  AND  return_date IS NULL;
-
-UPDATE books
-SET    available = available + 1
-WHERE  book_id = 'B06';
-
-ROLLBACK;
-```
-
-Output (before, inside the transaction, after the rollback):
-
-```
-A8(b) Before transaction 2: state of loan L03 and its book B06.
-loan_id | book_id | return_date | fine | available
---------+---------+-------------+------+----------
-L03     | B06     | None        | 0    | 0
-(1 rows)
-
 > BEGIN TRANSACTION;
 > UPDATE loans SET return_date = '2026-12-15', fine = 0 WHERE loan_id = 'L03' AND return_date IS NULL;   [rows changed: 1]
 > UPDATE books SET available = available + 1 WHERE book_id = 'B06';   [rows changed: 1]
-
-A8(b) Inside transaction 2 (not yet committed): changes are visible here.
-loan_id | book_id | return_date | fine | available
---------+---------+-------------+------+----------
-L03     | B06     | 2026-12-15  | 0    | 1
-(1 rows)
-
 > ROLLBACK;
 
-A8(b) After ROLLBACK: proof nothing changed (same as "before").
+A8(b) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
 loan_id | book_id | return_date | fine | available
 --------+---------+-------------+------+----------
+L02     | B03     | 2026-12-15  | 55   | 2
 L03     | B06     | None        | 0    | 0
-(1 rows)
+(2 rows)
 ```
 
-**Proof:** the "after ROLLBACK" row is identical to the "before" row. Both updates had run (each changed 1 row, and the result was visible inside the transaction), but `ROLLBACK` undid both of them.
+(`None` is how Python prints NULL.)
+
+- **Committed:** L02 now has a return date and the Rs.55 fine, and B03's available count went from 1 to 2.
+- **Rolled back, the proof:** both of transaction 2's updates ran (each changed 1 row), but the L03/B06 row afterwards is identical to the before row, so nothing was kept.
+- The `return_date IS NULL` condition stops a loan from being returned twice.
 
 #### ACID, using this example
 
