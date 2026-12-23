@@ -1565,3 +1565,12 @@ The `AND return_date IS NULL` in the UPDATE is a second safeguard: even without 
     L05 (B04): return_date=2026-12-15, fine=12, book available=2
     loans rows=12, total available copies=11
 ```
+
+---
+
+### D5. SQLAlchemy ORM instead of raw sqlite3
+
+With the SQLAlchemy ORM, `books`, `members` and `loans` would become Python classes (`Book`, `Member`, `Loan`) with relationships, and I'd work with objects such as `loan.member.member_type` instead of writing SQL strings and unpacking tuples.
+Placeholders, joins, and commit/rollback would be handled by a `Session`, and the same code could move from SQLite to PostgreSQL by changing only the connection URL.
+I'd choose **raw sqlite3** for a small script or a lesson like this one, where I want to see and control the exact SQL with no extra dependency.
+I'd choose the **ORM** for a larger, growing application with many tables and developers, where models, relationships, safer defaults and database portability save more time than the extra layer costs.
