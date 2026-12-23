@@ -853,4 +853,124 @@ Total fines: Rs.26
 Total Book objects created: 6
 ```
 
-The books on loan, the Rs.400 filter and the GST prices are added in B6.
+This was the output at the end of B5. B6 adds the `[LOG]` lines, the books on loan, the Rs.400 filter and the GST prices; the full final output is under B6.
+
+---
+
+### B6. Pythonic essentials
+
+Code: [booknest.py](booknest.py).
+
+#### `*args`: `Library.add_books(*books)`
+
+`*books` collects any number of positional arguments into a tuple, so `main()` adds all five books in one call, `library.add_books(b1, b2, b3, b4, b5)`, and the same method works for one book or fifty.
+
+#### `**kwargs`: `Library.add_member(member, **details)`
+
+`**details` collects any keyword arguments into a dict. `add_member(student, city="Chennai")` gives `details = {"city": "Chennai"}`, and `setattr()` turns each pair into an attribute, so `member.city == "Chennai"`. A new detail (phone, department) needs no change to the method.
+
+#### The decorator: `log_action`
+
+```python
+def log_action(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        print(f"[LOG] {func.__name__} called")
+        return func(*args, **kwargs)
+    return wrapper
+```
+
+A decorator is a function that takes a function and returns a new one wrapped around it. Writing `@log_action` above `Library.borrow` and `Library.give_back` is the same as `borrow = log_action(borrow)`. The wrapper prints the log line, then calls the original with whatever arguments it got (`*args, **kwargs`), and passes back its return value, so `give_back()` still returns the fine. `@wraps(func)` keeps the original name, so the log shows `borrow`, not `wrapper`. The log line prints *before* the function runs, so it appears even for the three actions that then fail.
+
+#### The generator: `Library.books_on_loan()`
+
+```python
+def books_on_loan(self):
+    for member in self.members.values():
+        for book in member.loans:
+            yield member.name, book.title
+```
+
+`yield` makes this a generator: it hands back one `(member name, title)` tuple at a time and pauses until the loop asks for the next one, instead of building the whole list in memory first. `main()` unpacks each tuple straight into `member_name, title`.
+
+#### `lambda` with `filter` and `map`
+
+```python
+filter(lambda b: b.price < 400, library.books.values())          # books under Rs.400
+map(lambda b: (b.title, b.price * 1.10), library.books.values())  # prices with 10% GST
+```
+
+A `lambda` is a small unnamed one-expression function, handy when it's used only once. `filter` keeps the books for which the lambda returns `True`. `map` applies the lambda to every book and gives back `(title, price with GST)`. Both are lazy, like the generator: they produce items only as the `for` loop asks for them.
+
+#### Final output of `python booknest.py`
+
+Self-check still holds: **3 actions fail, total fines Rs.26, 6 Book objects created.**
+
+```
+=== Validation test: available = 2 on a book with 0 copies ===
+Handled ValueError: available must be between 0 and 0 for 'Validation Test Book', got 2
+
+=== Processing actions ===
+[LOG] borrow called
+OK: M101 borrowed ISBN-1001
+  -- action 1/9 processed
+[LOG] borrow called
+OK: M101 borrowed ISBN-1005
+  -- action 2/9 processed
+[LOG] borrow called
+FAILED (BookUnavailableError): No copy of 'Monsoon Letters' is available
+  -- action 3/9 processed
+[LOG] borrow called
+OK: M101 borrowed ISBN-1003
+  -- action 4/9 processed
+[LOG] borrow called
+FAILED (BorrowLimitError): Anitha R has reached the limit of 3 books
+  -- action 5/9 processed
+[LOG] borrow called
+FAILED (MemberNotFoundError): No member with id M999
+  -- action 6/9 processed
+[LOG] give_back called
+OK: M101 returned ISBN-1005, 4 days late, fine Rs.20
+  -- action 7/9 processed
+[LOG] borrow called
+OK: M102 borrowed ISBN-1005
+  -- action 8/9 processed
+[LOG] give_back called
+OK: M102 returned ISBN-1005, 3 days late, fine Rs.6
+  -- action 9/9 processed
+Failed actions: 3
+
+=== Books report ===
+[Book] ISBN-1001 | Python Crash Path by R. Menon | Programming | Rs.550 | available 1/2
+[Book] ISBN-1002 | Data Stories by A. Iyer | Data | Rs.420 | available 1/1
+[Book] ISBN-1003 | The Silent River by K. Das | Fiction | Rs.350 | available 2/3
+[Book] ISBN-1004 | Learning SQL Fast by R. Menon | Programming | Rs.480 | available 2/2
+[Book] ISBN-1005 | Monsoon Letters by S. Rao | Fiction | Rs.299 | available 1/1
+
+=== Members report ===
+[StudentMember] M101 | Anitha R | anitha@example.com | holding 2/3
+[StaffMember] M102 | Bharath K | bharath@example.com | holding 0/5 | staff rate Rs.2/day
+
+=== Books on loan ===
+Anitha R: Python Crash Path
+Anitha R: The Silent River
+
+=== Titles by genre ===
+Data: Data Stories
+Fiction: The Silent River, Monsoon Letters
+Programming: Python Crash Path, Learning SQL Fast
+
+=== Books under Rs.400 (filter + lambda) ===
+The Silent River: Rs.350
+Monsoon Letters: Rs.299
+
+=== Prices with 10% GST (map + lambda) ===
+Python Crash Path: Rs.605.00
+Data Stories: Rs.462.00
+The Silent River: Rs.385.00
+Learning SQL Fast: Rs.528.00
+Monsoon Letters: Rs.328.90
+
+Total fines: Rs.26
+Total Book objects created: 6
+```

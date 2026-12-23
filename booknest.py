@@ -1,6 +1,7 @@
 """BookNest Library System - Part B: Python + OOP model."""
 
 from abc import ABC, abstractmethod
+from functools import wraps
 
 
 # ---------------------------------------------------------------------------
@@ -149,6 +150,15 @@ def print_report(items):
         print(item.describe())
 
 
+def log_action(func):
+    """Decorator: print "[LOG] <function name> called" before running func."""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        print(f"[LOG] {func.__name__} called")
+        return func(*args, **kwargs)
+    return wrapper
+
+
 class Library:
     """The library: books by isbn, members by id, and a running total of fines."""
 
@@ -173,10 +183,12 @@ class Library:
             raise MemberNotFoundError(f"No member with id {member_id}")
         return self.members[member_id]
 
+    @log_action
     def borrow(self, member_id, isbn):
         member = self._find_member(member_id)
         member.borrow(self.books[isbn])
 
+    @log_action
     def give_back(self, member_id, isbn, days_late=0):
         member = self._find_member(member_id)
         fine = member.return_book(self.books[isbn], days_late)
@@ -190,6 +202,12 @@ class Library:
             genre: [b.title for b in self.books.values() if b.genre == genre]
             for genre in sorted(genres)
         }
+
+    def books_on_loan(self):
+        """Generator: yield (member name, title) for every book currently borrowed."""
+        for member in self.members.values():
+            for book in member.loans:
+                yield member.name, book.title
 
 
 def main():
@@ -243,9 +261,22 @@ def main():
     print("\n=== Members report ===")
     print_report(library.members.values())
 
+    print("\n=== Books on loan ===")
+    for member_name, title in library.books_on_loan():
+        print(f"{member_name}: {title}")
+
     print("\n=== Titles by genre ===")
     for genre, titles in library.genre_titles().items():
         print(f"{genre}: {', '.join(titles)}")
+
+    print("\n=== Books under Rs.400 (filter + lambda) ===")
+    for book in filter(lambda b: b.price < 400, library.books.values()):
+        print(f"{book.title}: Rs.{book.price}")
+
+    print("\n=== Prices with 10% GST (map + lambda) ===")
+    with_gst = map(lambda b: (b.title, b.price * 1.10), library.books.values())
+    for title, price in with_gst:
+        print(f"{title}: Rs.{price:.2f}")
 
     print(f"\nTotal fines: Rs.{library.total_fines}")
     print(f"Total Book objects created: {Book.total_books}")
