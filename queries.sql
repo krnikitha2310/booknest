@@ -121,11 +121,21 @@ ORDER  BY name;
 -- =====================================================================
 -- A8. DML & transactions
 -- Run on a freshly loaded schema.sql (these statements change data).
--- Fine for L02: due 2026-12-04, returned 2026-12-15 = 11 days late;
---               Anitha is a Student (Rs.5/day) -> 11 x 5 = Rs.55.
 -- =====================================================================
 
--- A8(a) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
+-- A8(a) Fine for L02 returned on 2026-12-15:
+--       days late = return date - due date; rate = Rs.5 Student, Rs.2 Staff.
+SELECT l.loan_id, m.name, m.member_type, l.due_date,
+       '2026-12-15' AS return_date,
+       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER) AS days_late,
+       CASE m.member_type WHEN 'Student' THEN 5 ELSE 2 END AS rate_per_day,
+       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER)
+         * CASE m.member_type WHEN 'Student' THEN 5 ELSE 2 END AS fine
+FROM   loans   AS l
+JOIN   members AS m ON m.member_id = l.member_id
+WHERE  l.loan_id = 'L02';
+
+-- A8(b) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
 SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
 FROM   loans AS l
 JOIN   books AS b ON b.book_id = l.book_id
@@ -133,6 +143,7 @@ WHERE  l.loan_id IN ('L02', 'L03')
 ORDER  BY l.loan_id;
 
 -- Transaction 1: Anitha returns L02 on 2026-12-15 -> COMMIT.
+-- Fine = 55, as worked out in A8(a).
 BEGIN TRANSACTION;
 UPDATE loans SET return_date = '2026-12-15', fine = 55
 WHERE  loan_id = 'L02' AND return_date IS NULL;
@@ -148,7 +159,7 @@ UPDATE books SET available = available + 1
 WHERE  book_id = 'B06';
 ROLLBACK;
 
--- A8(b) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
+-- A8(c) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
 SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
 FROM   loans AS l
 JOIN   books AS b ON b.book_id = l.book_id

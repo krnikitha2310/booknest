@@ -461,10 +461,36 @@ The inner query finds the members with an open loan whose due date has passed: L
 
 Statements: [queries.sql](queries.sql), section A8. Run them on a freshly loaded `schema.sql`, because they change data.
 
-**Fine for L02:** it was due on 2026-12-04 and returned on 2026-12-15, so it is **11 days late**. Anitha R is a **Student** (Rs.5 per day), so the fine is 11 × 5 = **Rs.55**.
+#### Working out the fine
+
+Fine = days late × rate per day. Days late = return date − due date. The rate is Rs.5 for a Student and Rs.2 for Staff.
+
+```sql
+SELECT l.loan_id, m.name, m.member_type, l.due_date,
+       '2026-12-15' AS return_date,
+       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER) AS days_late,
+       CASE m.member_type WHEN 'Student' THEN 5 ELSE 2 END AS rate_per_day,
+       CAST(julianday('2026-12-15') - julianday(l.due_date) AS INTEGER)
+         * CASE m.member_type WHEN 'Student' THEN 5 ELSE 2 END AS fine
+FROM   loans   AS l
+JOIN   members AS m ON m.member_id = l.member_id
+WHERE  l.loan_id = 'L02';
+```
+
+```
+loan_id | name     | member_type | due_date   | return_date | days_late | rate_per_day | fine
+--------+----------+-------------+------------+-------------+-----------+--------------+-----
+L02     | Anitha R | Student     | 2026-12-04 | 2026-12-15  | 11        | 5            | 55
+(1 rows)
+```
+
+L02 was due on 2026-12-04 and returned on 2026-12-15, so it is **11 days late**. Anitha R is a **Student** (Rs.5 per day), so the fine is 11 × 5 = **Rs.55**. `julianday()` turns a date into a day number, so subtracting two of them gives the number of days between the dates.
+
+#### The two transactions
 
 ```sql
 -- Transaction 1: Anitha returns L02 on 2026-12-15 -> COMMIT.
+-- Fine = 55, as worked out above.
 BEGIN TRANSACTION;
 UPDATE loans SET return_date = '2026-12-15', fine = 55
 WHERE  loan_id = 'L02' AND return_date IS NULL;
@@ -484,7 +510,7 @@ ROLLBACK;
 The same SELECT on L02 and L03 runs before and after both transactions. Output:
 
 ```
-A8(a) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
+A8(b) BEFORE: L02/B03 (to be committed) and L03/B06 (to be rolled back).
 loan_id | book_id | return_date | fine | available
 --------+---------+-------------+------+----------
 L02     | B03     | None        | 0    | 1
@@ -500,7 +526,7 @@ L03     | B06     | None        | 0    | 0
 > UPDATE books SET available = available + 1 WHERE book_id = 'B06';   [rows changed: 1]
 > ROLLBACK;
 
-A8(b) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
+A8(c) AFTER: L02/B03 changed (committed); L03/B06 unchanged (rolled back).
 loan_id | book_id | return_date | fine | available
 --------+---------+-------------+------+----------
 L02     | B03     | 2026-12-15  | 55   | 2
