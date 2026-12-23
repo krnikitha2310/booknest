@@ -1103,3 +1103,38 @@ The key gives each book a tuple, and Python compares tuples item by item: first 
   Programming   550  Python Crash Path
   Programming   480  Learning SQL Fast
 ```
+
+---
+
+### C3. Strings + two pointers
+
+```python
+def is_palindrome_title(title):
+    left, right = 0, len(title) - 1
+    while left < right:
+        if not title[left].isalnum():       # skip space/punctuation on the left
+            left += 1
+        elif not title[right].isalnum():    # skip space/punctuation on the right
+            right -= 1
+        elif title[left].lower() != title[right].lower():
+            return False                    # mismatch: not a palindrome
+        else:
+            left += 1                       # match: move both inwards
+            right -= 1
+    return True
+```
+
+**How it works:** one pointer starts at the first character and one at the last. Each loop either skips a character that isn't a letter or digit, or compares the two characters in lower case. A mismatch returns `False` at once. A match moves both pointers inwards. When the pointers meet or cross, every pair has matched, so the title is a palindrome. The string is never reversed or copied, so it uses O(1) extra space.
+
+**Trace for "Step on no pets!":** the right pointer first skips `!`. Then it compares S/s, t/t, e/e, p/p, skips the spaces, o/o, n/n, and the pointers meet in the middle. True.
+
+**"Monsoon Letters":** the first comparison is M against s, a mismatch, so it returns False straight away.
+
+**Output:**
+
+```
+=== C3. Strings + two pointers ===
+is_palindrome_title('Never Odd or Even') -> True
+is_palindrome_title('Monsoon Letters') -> False
+is_palindrome_title('Step on no pets!') -> True
+```

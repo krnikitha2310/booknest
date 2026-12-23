@@ -93,6 +93,32 @@ def sort_books_by_genre_then_price(books):
     return sorted(books, key=lambda book: (book["genre"], -book["price"]))
 
 
+# ---------------------------------------------------------------------------
+# C3. Strings + two pointers
+# ---------------------------------------------------------------------------
+
+def is_palindrome_title(title):
+    """Return True if title reads the same both ways, ignoring case,
+    spaces and punctuation.
+
+    Two pointers start at each end and move inwards, skipping anything
+    that is not a letter or digit; the string is never reversed or copied.
+    Time O(n): each character is visited at most once. Space O(1).
+    """
+    left, right = 0, len(title) - 1
+    while left < right:
+        if not title[left].isalnum():
+            left += 1
+        elif not title[right].isalnum():
+            right -= 1
+        elif title[left].lower() != title[right].lower():
+            return False
+        else:
+            left += 1
+            right -= 1
+    return True
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -113,3 +139,7 @@ if __name__ == "__main__":
     print("(c) sort_books_by_genre_then_price(BOOKS):")
     for book in sort_books_by_genre_then_price(BOOKS):
         print(f"  {book['genre']:<12} {book['price']:>4}  {book['title']}")
+
+    print("\n=== C3. Strings + two pointers ===")
+    for title in ("Never Odd or Even", "Monsoon Letters", "Step on no pets!"):
+        print(f"is_palindrome_title({title!r}) -> {is_palindrome_title(title)}")
