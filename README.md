@@ -85,6 +85,14 @@ python dsa_tools.py
 
 The test block prints the result of every function, grouped by question (C1–C7).
 
+### Part D: `db_layer.py`
+
+```bash
+python db_layer.py
+```
+
+Each run rebuilds `booknest.db` from `schema.sql` first, then runs the D1–D4 demos.
+
 ## 5. Deactivate the venv
 
 ```bash
@@ -101,4 +109,5 @@ deactivate
 | `queries.sql` | Part A: queries labelled by question number |
 | `booknest.py` | Part B: OOP model |
 | `dsa_tools.py` | Part C: DSA functions with a test block |
+| `db_layer.py` | Part D: Python to database (sqlite3) |
 | `answers.md` | Written answers, ER diagram, outputs |

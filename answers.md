@@ -1357,3 +1357,50 @@ n = number of items (books, ISBNs, loans or members); g = number of distinct gen
 | C7 | `fib_memo(n)` | O(n) | O(n) | Each value from 0 to n is computed once and cached. |
 
 The same complexities appear in each function's docstring in [dsa_tools.py](dsa_tools.py).
+
+---
+
+## Part D: Connecting Python to the Database
+
+Code: [db_layer.py](db_layer.py). It uses the standard `sqlite3` module (Python DB-API 2.0, PEP 249) against [schema.sql](schema.sql). Run with `python db_layer.py`. Every run rebuilds `booknest.db` from `schema.sql` first, so the results are the same each time.
+
+### D1. `get_connection()` and `setup()`
+
+```python
+def get_connection(db_path=DB_PATH):
+    conn = sqlite3.connect(db_path)
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+def setup(db_path=DB_PATH, schema_path=SCHEMA_PATH):
+    schema_sql = Path(schema_path).read_text(encoding="utf-8")
+    conn = get_connection(db_path)
+    try:
+        conn.executescript(schema_sql)
+        conn.commit()
+    finally:
+        conn.close()
+```
+
+- **`get_connection()`** opens `booknest.db` and turns foreign keys on. SQLite leaves foreign keys **off** by default, and the setting belongs to each connection, not to the database file. That's why it's switched on inside `get_connection()`: every connection the program opens enforces `loans.book_id → books` and `loans.member_id → members`.
+- **`setup()`** reads `schema.sql` and runs it with `executescript()`, which runs many statements in one go. The script drops and re-creates the three tables and loads the Appendix data. `finally` closes the connection even if the script fails.
+- The paths are built from the location of `db_layer.py`, so it works whichever folder you run it from.
+
+#### What the connection and cursor objects each do
+
+- **Connection (`sqlite3.Connection`)** is the link to one database file. It owns the **transaction**: `commit()` saves the changes made since the last commit, and `rollback()` throws them away. It also holds per-connection settings like `PRAGMA foreign_keys`, and `close()` releases the file.
+- **Cursor (`sqlite3.Cursor`)** is the object that **runs a statement and walks through its results**. `cursor.execute(sql, params)` sends one statement, and `fetchone()` / `fetchall()` read the result rows. It also reports details such as `rowcount`, the rows changed by the last UPDATE. One connection can have several cursors. They all share the connection's transaction.
+
+In short: the connection decides *where* the data lives and *when* changes become permanent; the cursor does the actual *asking* and *reading*.
+
+**Output:** the last line proves foreign keys are on. A loan for a book that doesn't exist (B99) is rejected.
+
+```
+=== D1. get_connection() and setup() ===
+setup(): database created from schema.sql -> booknest.db
+PRAGMA foreign_keys -> 1 (1 = on)
+books: 10 rows
+members: 6 rows
+loans: 12 rows
+insert loan for missing book B99 -> IntegrityError: FOREIGN KEY constraint failed
+```
