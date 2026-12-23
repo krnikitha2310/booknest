@@ -663,3 +663,42 @@ AttributeError: 'DemoMember' object has no attribute '__loans'
 name-mangled: m._Member__loans = []
 TypeError: Can't instantiate abstract class Member without an implementation for abstract methods 'borrow_limit', 'fine_per_day'
 ```
+
+---
+
+### B3. Inheritance & polymorphism
+
+Code: [booknest.py](booknest.py), classes `Member`, `StudentMember`, `StaffMember` and the function `print_report()`.
+
+**Abstract `Member`:** `Member` inherits from `ABC`. It declares `borrow_limit` (an abstract property) and `fine_per_day()` (an abstract method) but doesn't define them, so you can't create a `Member` directly. It holds everything the two member types share: `member_id`, `name`, `email`, the private loans list, `borrow()`, `return_book()` and `describe()`.
+
+**Two subclasses:**
+
+| | `borrow_limit` | `fine_per_day()` | `describe()` |
+|---|---|---|---|
+| `StudentMember` | 3 | 5 | inherited unchanged |
+| `StaffMember` | 5 | 2 | overridden, using `super()` |
+
+**Overriding:** each subclass supplies its own `borrow_limit` and `fine_per_day()`. `borrow()` and `return_book()` are written once in `Member` and call `self.borrow_limit` and `self.fine_per_day()`. Python looks these up on the actual object, so the same `return_book()` gives a student Rs.5 per day and a staff member Rs.2 per day. That is polymorphism: one call, with behaviour that depends on the object's class.
+
+**`super()`:** `StaffMember.describe()` calls `super().describe()` to get the parent's text and adds the staff rate to the end, rather than copying the parent's code.
+
+**Duck typing in `print_report()`:** `print_report(items)` just calls `item.describe()` on each item, without checking its type. `Book` and `Member` are unrelated classes, but both have a `describe()` method, so a mixed list of books and members works. In other words, if an object has `describe()`, that's all `print_report()` needs.
+
+`borrow()` raises `BorrowLimitError` when the member is at their limit and `BookUnavailableError` when no copy is free. Both inherit from `LibraryError`, which B5 covers.
+
+**Output:** a short demo script imports from `booknest.py`:
+
+```
+isinstance(s, Member) -> True, isinstance(t, Member) -> True
+limits: student 3, staff 5; fines: student 5, staff 2
+BookUnavailableError: No copy of 'Monsoon Letters' is available
+fine for student 4 days late: Rs.20
+fine for staff 3 days late: Rs.6
+BorrowLimitError: Celina D has reached the limit of 3 books
+--- print_report (books and members in one list) ---
+[Book] ISBN-1001 | Python Crash Path by R. Menon | Programming | Rs.550 | available 0/2
+[Book] ISBN-1005 | Monsoon Letters by S. Rao | Fiction | Rs.299 | available 1/1
+[StudentMember] M101 | Anitha R | anitha@example.com | holding 2/3
+[StaffMember] M102 | Bharath K | bharath@example.com | holding 0/5 | staff rate Rs.2/day
+```
