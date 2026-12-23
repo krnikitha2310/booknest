@@ -751,3 +751,106 @@ Member(...) -> TypeError: Can't instantiate abstract class Member without an imp
 HalfMember(...) -> TypeError: Can't instantiate abstract class HalfMember without an implementation for abstract method 'borrow_limit'
 StudentMember(...) works -> [StudentMember] M101 | Anitha R | anitha@example.com | holding 1/3
 ```
+
+---
+
+### B5. Collections, comprehensions & exceptions
+
+Code: [booknest.py](booknest.py), class `Library` and `main()`.
+
+#### Collections used
+
+| Collection | Where | Why this one |
+|---|---|---|
+| **dict** | `Library.books` (isbn → Book), `Library.members` (member_id → Member) | Looking up a book or member by its key is O(1) on average, with no searching through a list. |
+| **list** | `Member.__loans`; the `actions` list; the title lists in `genre_titles()` | Ordered, and it allows repeats, e.g. the actions run in the given order. |
+| **set** | `{book.genre for book in self.books.values()}` in `genre_titles()` | A set keeps only unique values, so each genre appears once even though several books share it. |
+| **tuple** | each action, e.g. `("return", "M101", "ISBN-1005", 4)` | A fixed group of values that belong together and are not changed. |
+
+#### Tuple unpacking of actions
+
+```python
+kind, member_id, isbn, *rest = action
+days_late = rest[0] if rest else 0
+```
+
+Borrow actions have three values and return actions have four. The starred `*rest` collects whatever is left over into a list: empty for a borrow, `[4]` for a return. So one line handles both shapes.
+
+#### Comprehension in `genre_titles()`
+
+```python
+genres = {book.genre for book in self.books.values()}          # set comprehension
+return {
+    genre: [b.title for b in self.books.values() if b.genre == genre]
+    for genre in sorted(genres)
+}                                                              # dict comprehension
+```
+
+The set comprehension finds the distinct genres. The dict comprehension then builds one entry per genre, with a list comprehension collecting that genre's titles. Sorting the genres gives the same order on every run.
+
+#### Custom exception hierarchy
+
+```
+Exception
+└── LibraryError
+    ├── BookUnavailableError   (no copy free)
+    ├── BorrowLimitError       (member at their limit)
+    └── MemberNotFoundError    (unknown member id)
+```
+
+Because all three inherit from `LibraryError`, `main()` catches them with one `except LibraryError` and still reports which one happened through `type(error).__name__`. A real bug, such as a `TypeError`, isn't a `LibraryError`, so it isn't hidden.
+
+#### try / except / finally
+
+Each action runs inside `try`. A `LibraryError` is caught in `except`, printed and counted, and the loop moves on to the next action, so one failure never stops the program. The `finally` block runs after every action, whether it succeeded or failed, and prints the progress line. The `available = 2` test on a 0-copy book is handled the same way, with `except ValueError`.
+
+#### Output of `python booknest.py`
+
+This matches the self-check: **3 actions fail, total fines Rs.26 (20 + 6), 6 Book objects created** (the 5 books plus the 0-copy validation test book).
+
+```
+=== Validation test: available = 2 on a book with 0 copies ===
+Handled ValueError: available must be between 0 and 0 for 'Validation Test Book', got 2
+
+=== Processing actions ===
+OK: M101 borrowed ISBN-1001
+  -- action 1/9 processed
+OK: M101 borrowed ISBN-1005
+  -- action 2/9 processed
+FAILED (BookUnavailableError): No copy of 'Monsoon Letters' is available
+  -- action 3/9 processed
+OK: M101 borrowed ISBN-1003
+  -- action 4/9 processed
+FAILED (BorrowLimitError): Anitha R has reached the limit of 3 books
+  -- action 5/9 processed
+FAILED (MemberNotFoundError): No member with id M999
+  -- action 6/9 processed
+OK: M101 returned ISBN-1005, 4 days late, fine Rs.20
+  -- action 7/9 processed
+OK: M102 borrowed ISBN-1005
+  -- action 8/9 processed
+OK: M102 returned ISBN-1005, 3 days late, fine Rs.6
+  -- action 9/9 processed
+Failed actions: 3
+
+=== Books report ===
+[Book] ISBN-1001 | Python Crash Path by R. Menon | Programming | Rs.550 | available 1/2
+[Book] ISBN-1002 | Data Stories by A. Iyer | Data | Rs.420 | available 1/1
+[Book] ISBN-1003 | The Silent River by K. Das | Fiction | Rs.350 | available 2/3
+[Book] ISBN-1004 | Learning SQL Fast by R. Menon | Programming | Rs.480 | available 2/2
+[Book] ISBN-1005 | Monsoon Letters by S. Rao | Fiction | Rs.299 | available 1/1
+
+=== Members report ===
+[StudentMember] M101 | Anitha R | anitha@example.com | holding 2/3
+[StaffMember] M102 | Bharath K | bharath@example.com | holding 0/5 | staff rate Rs.2/day
+
+=== Titles by genre ===
+Data: Data Stories
+Fiction: The Silent River, Monsoon Letters
+Programming: Python Crash Path, Learning SQL Fast
+
+Total fines: Rs.26
+Total Book objects created: 6
+```
+
+The books on loan, the Rs.400 filter and the GST prices are added in B6.

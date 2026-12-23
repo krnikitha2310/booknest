@@ -147,3 +147,109 @@ def print_report(items):
     """
     for item in items:
         print(item.describe())
+
+
+class Library:
+    """The library: books by isbn, members by id, and a running total of fines."""
+
+    def __init__(self):
+        self.books = {}        # isbn -> Book
+        self.members = {}      # member_id -> Member
+        self.total_fines = 0
+
+    def add_books(self, *books):
+        """Add any number of Book objects."""
+        for book in books:
+            self.books[book.isbn] = book
+
+    def add_member(self, member, **details):
+        """Register a member and set any extra details (e.g. city) as attributes."""
+        for key, value in details.items():
+            setattr(member, key, value)
+        self.members[member.member_id] = member
+
+    def _find_member(self, member_id):
+        if member_id not in self.members:
+            raise MemberNotFoundError(f"No member with id {member_id}")
+        return self.members[member_id]
+
+    def borrow(self, member_id, isbn):
+        member = self._find_member(member_id)
+        member.borrow(self.books[isbn])
+
+    def give_back(self, member_id, isbn, days_late=0):
+        member = self._find_member(member_id)
+        fine = member.return_book(self.books[isbn], days_late)
+        self.total_fines += fine
+        return fine
+
+    def genre_titles(self):
+        """Map each genre to the titles in it (dict comprehension over a set of genres)."""
+        genres = {book.genre for book in self.books.values()}
+        return {
+            genre: [b.title for b in self.books.values() if b.genre == genre]
+            for genre in sorted(genres)
+        }
+
+
+def main():
+    library = Library()
+    library.add_books(
+        Book("ISBN-1001", "Python Crash Path", "R. Menon", "Programming", 550, 2),
+        Book("ISBN-1002", "Data Stories", "A. Iyer", "Data", 420, 1),
+        Book("ISBN-1003", "The Silent River", "K. Das", "Fiction", 350, 3),
+        Book("ISBN-1004", "Learning SQL Fast", "R. Menon", "Programming", 480, 2),
+        Book("ISBN-1005", "Monsoon Letters", "S. Rao", "Fiction", 299, 1),
+    )
+    library.add_member(StudentMember("M101", "Anitha R", "anitha@example.com"), city="Chennai")
+    library.add_member(StaffMember("M102", "Bharath K", "bharath@example.com"), city="Madurai")
+
+    print("=== Validation test: available = 2 on a book with 0 copies ===")
+    test_book = Book("ISBN-0000", "Validation Test Book", "N. One", "Test", 100, 0)
+    try:
+        test_book.available = 2
+    except ValueError as error:
+        print(f"Handled ValueError: {error}")
+
+    actions = [
+        ("borrow", "M101", "ISBN-1001"), ("borrow", "M101", "ISBN-1005"),
+        ("borrow", "M102", "ISBN-1005"), ("borrow", "M101", "ISBN-1003"),
+        ("borrow", "M101", "ISBN-1004"), ("borrow", "M999", "ISBN-1002"),
+        ("return", "M101", "ISBN-1005", 4), ("borrow", "M102", "ISBN-1005"),
+        ("return", "M102", "ISBN-1005", 3),
+    ]
+
+    print("\n=== Processing actions ===")
+    failed = 0
+    for number, action in enumerate(actions, start=1):
+        kind, member_id, isbn, *rest = action     # tuple unpacking
+        days_late = rest[0] if rest else 0
+        try:
+            if kind == "borrow":
+                library.borrow(member_id, isbn)
+                print(f"OK: {member_id} borrowed {isbn}")
+            else:
+                fine = library.give_back(member_id, isbn, days_late)
+                print(f"OK: {member_id} returned {isbn}, {days_late} days late, fine Rs.{fine}")
+        except LibraryError as error:
+            failed += 1
+            print(f"FAILED ({type(error).__name__}): {error}")
+        finally:
+            print(f"  -- action {number}/{len(actions)} processed")
+    print(f"Failed actions: {failed}")
+
+    print("\n=== Books report ===")
+    print_report(library.books.values())
+    print("\n=== Members report ===")
+    print_report(library.members.values())
+
+    print("\n=== Titles by genre ===")
+    for genre, titles in library.genre_titles().items():
+        print(f"{genre}: {', '.join(titles)}")
+
+    print(f"\nTotal fines: Rs.{library.total_fines}")
+    print(f"Total Book objects created: {Book.total_books}")
+
+
+if __name__ == "__main__":
+    main()

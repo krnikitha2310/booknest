@@ -71,6 +71,12 @@ Each query is labelled with its question number (A4–A9).
 
 `booknest.db` is a generated file. Git ignores it, so rebuild it with the command above.
 
+### Part B: `booknest.py`
+
+```bash
+python booknest.py
+```
+
 ## 5. Deactivate the venv
 
 ```bash
@@ -85,4 +91,5 @@ deactivate
 | `requirements.txt` | Dependencies (standard library only) |
 | `schema.sql` | Part A: DDL and data |
 | `queries.sql` | Part A: queries labelled by question number |
+| `booknest.py` | Part B: OOP model |
 | `answers.md` | Written answers, ER diagram, outputs |
