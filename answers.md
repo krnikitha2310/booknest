@@ -402,3 +402,55 @@ Programming | 560.0     | 480       | 650
 ```
 
 `ROUND(AVG(price), 1)` rounds the average to one decimal place. For example, Fiction is (350 + 299 + 380 + 310) / 4 = 334.75, which rounds to 334.8.
+
+---
+
+### A7. Subqueries
+
+Queries: [queries.sql](queries.sql), section A7.
+
+#### A7(a) Books priced above the average book price
+
+```sql
+SELECT book_id, title, price
+FROM   books
+WHERE  price > (SELECT AVG(price) FROM books)
+ORDER  BY price DESC;
+```
+
+```
+book_id | title                | price
+--------+----------------------+------
+B06     | Algorithms Made Easy | 650
+B09     | Python for Data      | 600
+B01     | Python Crash Path    | 550
+B08     | Cloud Basics         | 520
+B04     | Learning SQL Fast    | 480
+(5 rows)
+```
+
+The inner query runs first and returns one value: the average price of all 10 books, 4559 / 10 = **455.9**. The outer query then keeps books priced above that value. A plain `WHERE price > AVG(price)` isn't allowed, because an aggregate can't be used directly in `WHERE`.
+
+#### A7(b) Names of members who have an overdue loan (not returned, due before 15 Dec 2026)
+
+```sql
+SELECT name
+FROM   members
+WHERE  member_id IN (
+         SELECT member_id
+         FROM   loans
+         WHERE  return_date IS NULL
+           AND  due_date < '2026-12-15'
+       )
+ORDER  BY name;
+```
+
+```
+name
+---------
+Anitha R
+Bharath K
+(2 rows)
+```
+
+The inner query finds the members with an open loan whose due date has passed: L02 (Anitha R, due 2026-12-04) and L05 (Bharath K, due 2026-12-09). L03 is due on 2026-12-15 itself, which is not *before* today, so it doesn't count as overdue. Using `IN` means a member with several overdue loans is still listed only once.

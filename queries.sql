@@ -95,3 +95,25 @@ SELECT genre,
 FROM   books
 GROUP  BY genre
 ORDER  BY genre;
+
+-- =====================================================================
+-- A7. Subqueries
+-- =====================================================================
+
+-- A7(a) Books priced above the average book price.
+SELECT book_id, title, price
+FROM   books
+WHERE  price > (SELECT AVG(price) FROM books)
+ORDER  BY price DESC;
+
+-- A7(b) Names of members who have an overdue loan
+--       (not returned and due before 15 Dec 2026).
+SELECT name
+FROM   members
+WHERE  member_id IN (
+         SELECT member_id
+         FROM   loans
+         WHERE  return_date IS NULL
+           AND  due_date < '2026-12-15'
+       )
+ORDER  BY name;
