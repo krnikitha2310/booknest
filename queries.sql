@@ -65,3 +65,33 @@ SELECT b.book_id, b.title, l.loan_id, l.member_id
 FROM   books AS b
 FULL OUTER JOIN loans AS l ON l.book_id = b.book_id
 ORDER  BY b.book_id, l.loan_id;
+
+-- =====================================================================
+-- A6. Aggregations
+-- =====================================================================
+
+-- A6(a) Members with 3 or more loans in total (GROUP BY, HAVING).
+SELECT m.member_id, m.name, COUNT(l.loan_id) AS total_loans
+FROM   members AS m
+INNER JOIN loans AS l ON l.member_id = m.member_id
+GROUP  BY m.member_id, m.name
+HAVING COUNT(l.loan_id) >= 3;
+
+-- A6(b) Per genre: number of loans, total fines and highest fine.
+SELECT b.genre,
+       COUNT(l.loan_id) AS loan_count,
+       SUM(l.fine)      AS total_fines,
+       MAX(l.fine)      AS highest_fine
+FROM   books AS b
+INNER JOIN loans AS l ON l.book_id = b.book_id
+GROUP  BY b.genre
+ORDER  BY b.genre;
+
+-- A6(c) Per genre: average (1 decimal), minimum and maximum book price.
+SELECT genre,
+       ROUND(AVG(price), 1) AS avg_price,
+       MIN(price)           AS min_price,
+       MAX(price)           AS max_price
+FROM   books
+GROUP  BY genre
+ORDER  BY genre;

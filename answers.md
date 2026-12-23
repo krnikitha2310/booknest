@@ -330,3 +330,75 @@ B09     | Python for Data      | L12     | M101
 B10     | Hill Station Tales   | None    | None
 (13 rows)
 ```
+
+---
+
+### A6. Aggregations
+
+Queries: [queries.sql](queries.sql), section A6.
+
+#### A6(a) Members with 3 or more loans in total (GROUP BY, HAVING)
+
+```sql
+SELECT m.member_id, m.name, COUNT(l.loan_id) AS total_loans
+FROM   members AS m
+INNER JOIN loans AS l ON l.member_id = m.member_id
+GROUP  BY m.member_id, m.name
+HAVING COUNT(l.loan_id) >= 3;
+```
+
+```
+member_id | name     | total_loans
+----------+----------+------------
+M101      | Anitha R | 4
+(1 rows)
+```
+
+`GROUP BY` makes one group per member. `HAVING` then filters the groups after counting; `WHERE` can't do that, because it filters rows before grouping.
+
+#### A6(b) Per genre: number of loans, total fines and highest fine
+
+```sql
+SELECT b.genre,
+       COUNT(l.loan_id) AS loan_count,
+       SUM(l.fine)      AS total_fines,
+       MAX(l.fine)      AS highest_fine
+FROM   books AS b
+INNER JOIN loans AS l ON l.book_id = b.book_id
+GROUP  BY b.genre
+ORDER  BY b.genre;
+```
+
+```
+genre       | loan_count | total_fines | highest_fine
+------------+------------+-------------+-------------
+Data        | 4          | 46          | 30
+Fiction     | 4          | 0           | 0
+Programming | 4          | 0           | 0
+(3 rows)
+```
+
+Genre lives on `books` and fines live on `loans`, so the two tables are joined before grouping. All Data fines come from three loans: L04 (12), L06 (30) and L09 (4), totalling 46.
+
+#### A6(c) Per genre: average (1 decimal), minimum and maximum book price
+
+```sql
+SELECT genre,
+       ROUND(AVG(price), 1) AS avg_price,
+       MIN(price)           AS min_price,
+       MAX(price)           AS max_price
+FROM   books
+GROUP  BY genre
+ORDER  BY genre;
+```
+
+```
+genre       | avg_price | min_price | max_price
+------------+-----------+-----------+----------
+Data        | 513.3     | 420       | 600
+Fiction     | 334.8     | 299       | 380
+Programming | 560.0     | 480       | 650
+(3 rows)
+```
+
+`ROUND(AVG(price), 1)` rounds the average to one decimal place. For example, Fiction is (350 + 299 + 380 + 310) / 4 = 334.75, which rounds to 334.8.
