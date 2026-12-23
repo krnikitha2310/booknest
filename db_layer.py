@@ -41,6 +41,28 @@ def setup(db_path=DB_PATH, schema_path=SCHEMA_PATH):
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# D2. Parameterized join
+# ---------------------------------------------------------------------------
+
+def member_loans(conn, member_id):
+    """Return every loan for member_id with the book title, oldest first.
+
+    The member id is passed as a parameter (?), never pasted into the SQL.
+    Each row: (loan_id, title, loan_date, due_date, return_date, fine).
+    """
+    sql = """
+        SELECT l.loan_id, b.title, l.loan_date, l.due_date, l.return_date, l.fine
+        FROM   loans AS l
+        JOIN   books AS b ON b.book_id = l.book_id
+        WHERE  l.member_id = ?
+        ORDER  BY l.loan_date
+    """
+    cur = conn.cursor()
+    cur.execute(sql, (member_id,))
+    return cur.fetchall()
+
+
 if __name__ == "__main__":
     print("=== D1. get_connection() and setup() ===")
     setup()
@@ -57,3 +79,8 @@ if __name__ == "__main__":
     except sqlite3.IntegrityError as error:
         print(f"insert loan for missing book B99 -> IntegrityError: {error}")
     conn.rollback()
+
+    print("\n=== D2. member_loans(conn, 'M101') ===")
+    print(f"{'loan_id':<8}| {'title':<21}| {'loan_date':<11}| {'due_date':<11}| {'return_date':<12}| fine")
+    for loan_id, title, loan_date, due_date, return_date, fine in member_loans(conn, "M101"):
+        print(f"{loan_id:<8}| {title:<21}| {loan_date:<11}| {due_date:<11}| {str(return_date):<12}| {fine}")

@@ -1404,3 +1404,34 @@ members: 6 rows
 loans: 12 rows
 insert loan for missing book B99 -> IntegrityError: FOREIGN KEY constraint failed
 ```
+
+---
+
+### D2. `member_loans(conn, member_id)`: parameterised join
+
+```python
+sql = """
+    SELECT l.loan_id, b.title, l.loan_date, l.due_date, l.return_date, l.fine
+    FROM   loans AS l
+    JOIN   books AS b ON b.book_id = l.book_id
+    WHERE  l.member_id = ?
+    ORDER  BY l.loan_date
+"""
+cur.execute(sql, (member_id,))
+return cur.fetchall()
+```
+
+- **The join:** `loans` holds only `book_id`, so it's joined to `books` to get the title. The query returns one row per loan.
+- **The parameter:** the SQL contains a `?` placeholder, and the member id goes separately as a tuple, `(member_id,)`. The trailing comma makes it a one-item tuple. sqlite3 sends the value to the database *as data*, never as part of the SQL text, so it can't change what the query does. D3 shows why that matters.
+- `fetchall()` returns a list of tuples, which the test block unpacks straight into named variables.
+
+**Output:** M101 Anitha R's four loans, matching L01, L02, L03 and L12 in the Appendix. `None` is how Python shows SQL NULL, so these three loans aren't returned yet.
+
+```
+=== D2. member_loans(conn, 'M101') ===
+loan_id | title                | loan_date  | due_date   | return_date | fine
+L01     | Python Crash Path    | 2026-11-01 | 2026-11-15 | 2026-11-14  | 0
+L02     | The Silent River     | 2026-11-20 | 2026-12-04 | None        | 0
+L03     | Algorithms Made Easy | 2026-12-01 | 2026-12-15 | None        | 0
+L12     | Python for Data      | 2026-12-08 | 2026-12-22 | None        | 0
+```
