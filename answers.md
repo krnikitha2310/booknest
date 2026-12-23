@@ -137,3 +137,85 @@ bad type -> rejected: CHECK constraint failed: member_type IN ('Student', 'Staff
 dup email -> rejected: UNIQUE constraint failed: members.email
 bad FK -> rejected: FOREIGN KEY constraint failed
 ```
+
+---
+
+### A4. Filtering
+
+Queries: [queries.sql](queries.sql), section A4.
+
+#### A4(a) Fiction books priced BETWEEN 300 and 400, most expensive first
+
+```sql
+SELECT book_id, title, author, genre, price
+FROM   books
+WHERE  genre = 'Fiction'
+  AND  price BETWEEN 300 AND 400
+ORDER  BY price DESC;
+```
+
+```
+book_id | title              | author  | genre   | price
+--------+--------------------+---------+---------+------
+B07     | Never Odd or Even  | T. Bose | Fiction | 380
+B03     | The Silent River   | K. Das  | Fiction | 350
+B10     | Hill Station Tales | K. Das  | Fiction | 310
+(3 rows)
+```
+
+`BETWEEN` includes both end values (300 and 400). B05 *Monsoon Letters* is Fiction but costs 299, so it is left out.
+
+#### A4(b) Books whose title contains Python (LIKE)
+
+```sql
+SELECT book_id, title, author, genre, price
+FROM   books
+WHERE  title LIKE '%Python%';
+```
+
+```
+book_id | title             | author   | genre       | price
+--------+-------------------+----------+-------------+------
+B01     | Python Crash Path | R. Menon | Programming | 550
+B09     | Python for Data   | M. Khan  | Data        | 600
+(2 rows)
+```
+
+`%` matches any run of characters, so `'%Python%'` finds "Python" anywhere in the title.
+
+#### A4(c) Members from Chennai or Madurai (IN) who joined during 2025
+
+```sql
+SELECT member_id, name, city, join_date
+FROM   members
+WHERE  city IN ('Chennai', 'Madurai')
+  AND  join_date BETWEEN '2025-01-01' AND '2025-12-31';
+```
+
+```
+member_id | name     | city    | join_date
+----------+----------+---------+-----------
+M101      | Anitha R | Chennai | 2025-06-10
+M103      | Celina D | Chennai | 2025-01-15
+(2 rows)
+```
+
+Dates are stored as ISO text (`YYYY-MM-DD`), so comparing them as text gives the correct date order. Two Madurai members are left out: Bharath K joined in 2024 and Faizal A in 2026.
+
+#### A4(d) The 3 most expensive books (LIMIT)
+
+```sql
+SELECT book_id, title, price
+FROM   books
+ORDER  BY price DESC
+LIMIT  3;
+```
+
+```
+book_id | title                | price
+--------+----------------------+------
+B06     | Algorithms Made Easy | 650
+B09     | Python for Data      | 600
+B01     | Python Crash Path    | 550
+(3 rows)
+```
