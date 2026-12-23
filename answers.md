@@ -1435,3 +1435,55 @@ L02     | The Silent River     | 2026-11-20 | 2026-12-04 | None        | 0
 L03     | Algorithms Made Easy | 2026-12-01 | 2026-12-15 | None        | 0
 L12     | Python for Data      | 2026-12-08 | 2026-12-22 | None        | 0
 ```
+
+---
+
+### D3. The danger of string-formatted SQL
+
+```python
+# UNSAFE: the input is pasted into the SQL text
+sql = f"SELECT member_id, name, email FROM members WHERE email = '{email}'"
+conn.execute(sql)
+
+# SAFE: the SQL has a placeholder; the input travels separately as a value
+sql = "SELECT member_id, name, email FROM members WHERE email = ?"
+conn.execute(sql, (email,))
+```
+
+#### Called with `x' OR '1'='1`
+
+**`unsafe_lookup` returns all 6 members.** The f-string pastes the input into the SQL, and the input's own quote marks close the string early. The database receives:
+
+```sql
+SELECT member_id, name, email FROM members WHERE email = 'x' OR '1'='1'
+```
+
+The input has turned into SQL code: `email = 'x'` matches nobody, but `OR '1'='1'` is true for **every** row, so the WHERE clause lets the whole table through. A login form or a "find my account" box built this way would leak every member's name and email. Worse input, such as `'; DROP TABLE loans; --`, could try to change or destroy data. This is **SQL injection**.
+
+**`safe_lookup` returns 0 rows.** With `?`, the SQL text is fixed before the value arrives, and sqlite3 passes the value to the database separately, as plain data. The database looks for a member whose email is literally the 12 characters `x' OR '1'='1`, quotes and all. No email matches, so the result is empty, which is the correct answer.
+
+**With a normal email** (`anitha@example.com`), both functions return the same single row. The unsafe version looks fine in normal use and fails only when someone types a quote, which is why it's dangerous.
+
+**Rule:** never build SQL by pasting in user input with f-strings, `%` or `+`. Always use placeholders (`?` in sqlite3) and pass the values as the second argument of `execute()`.
+
+**Output:**
+
+```
+=== D3. unsafe_lookup vs safe_lookup ===
+email = 'anitha@example.com'
+  SQL the f-string builds: SELECT member_id, name, email FROM members WHERE email = 'anitha@example.com'
+  unsafe_lookup -> 1 row(s)
+    ('M101', 'Anitha R', 'anitha@example.com')
+  safe_lookup   -> 1 row(s)
+    ('M101', 'Anitha R', 'anitha@example.com')
+email = "x' OR '1'='1"
+  SQL the f-string builds: SELECT member_id, name, email FROM members WHERE email = 'x' OR '1'='1'
+  unsafe_lookup -> 6 row(s)
+    ('M101', 'Anitha R', 'anitha@example.com')
+    ('M102', 'Bharath K', 'bharath@example.com')
+    ('M103', 'Celina D', 'celina@example.com')
+    ('M104', 'Dinesh M', 'dinesh@example.com')
+    ('M105', 'Eswari P', 'eswari@example.com')
+    ('M106', 'Faizal A', 'faizal@example.com')
+  safe_lookup   -> 0 row(s)
+```

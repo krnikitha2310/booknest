@@ -63,6 +63,32 @@ def member_loans(conn, member_id):
     return cur.fetchall()
 
 
+# ---------------------------------------------------------------------------
+# D3. SQL injection: string-formatted SQL vs a placeholder
+# ---------------------------------------------------------------------------
+
+def unsafe_lookup(email):
+    """UNSAFE - for demonstration only. Builds the SQL with an f-string,
+    so whatever is in email becomes part of the SQL itself."""
+    sql = f"SELECT member_id, name, email FROM members WHERE email = '{email}'"
+    conn = get_connection()
+    try:
+        return conn.execute(sql).fetchall()
+    finally:
+        conn.close()
+
+
+def safe_lookup(email):
+    """Safe: the SQL has a ? placeholder and email is passed separately,
+    so it is only ever compared as a value."""
+    sql = "SELECT member_id, name, email FROM members WHERE email = ?"
+    conn = get_connection()
+    try:
+        return conn.execute(sql, (email,)).fetchall()
+    finally:
+        conn.close()
+
+
 if __name__ == "__main__":
     print("=== D1. get_connection() and setup() ===")
     setup()
@@ -84,3 +110,16 @@ if __name__ == "__main__":
     print(f"{'loan_id':<8}| {'title':<21}| {'loan_date':<11}| {'due_date':<11}| {'return_date':<12}| fine")
     for loan_id, title, loan_date, due_date, return_date, fine in member_loans(conn, "M101"):
         print(f"{loan_id:<8}| {title:<21}| {loan_date:<11}| {due_date:<11}| {str(return_date):<12}| {fine}")
+
+    print("\n=== D3. unsafe_lookup vs safe_lookup ===")
+    for email in ("anitha@example.com", "x' OR '1'='1"):
+        print(f"email = {email!r}")
+        print(f"  SQL the f-string builds: SELECT member_id, name, email FROM members WHERE email = '{email}'")
+        unsafe_rows = unsafe_lookup(email)
+        print(f"  unsafe_lookup -> {len(unsafe_rows)} row(s)")
+        for row in unsafe_rows:
+            print(f"    {row}")
+        safe_rows = safe_lookup(email)
+        print(f"  safe_lookup   -> {len(safe_rows)} row(s)")
+        for row in safe_rows:
+            print(f"    {row}")
