@@ -241,6 +241,67 @@ class Waitlist:
         return len(self._members)
 
 
+# ---------------------------------------------------------------------------
+# C6. Linked list
+# ---------------------------------------------------------------------------
+
+class Node:
+    """One loan in the history, plus a link to the next node."""
+
+    def __init__(self, data):
+        self.data = data
+        self.next = None
+
+
+class LoanHistory:
+    """A member's loans in the order they happened, as a singly linked list.
+
+    Only the head is stored (no tail pointer).
+    """
+
+    def __init__(self):
+        self.head = None
+
+    def append(self, data):
+        """Add a loan at the end.
+
+        With no tail pointer, it must walk from the head to the last node.
+        Time O(n). Space O(1) (one new node).
+        """
+        new_node = Node(data)
+        if self.head is None:
+            self.head = new_node
+            return
+        current = self.head
+        while current.next is not None:
+            current = current.next
+        current.next = new_node
+
+    def to_list(self):
+        """Return the loans as a Python list by traversing from the head.
+
+        Time O(n). Space O(n) for the returned list.
+        """
+        items = []
+        current = self.head
+        while current is not None:
+            items.append(current.data)
+            current = current.next
+        return items
+
+    def count(self):
+        """Return the number of loans by traversing the list.
+
+        Time O(n). Space O(1).
+        """
+        total = 0
+        current = self.head
+        while current is not None:
+            total += 1
+            current = current.next
+        return total
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -308,3 +369,13 @@ if __name__ == "__main__":
         waitlist.next_member()
     except IndexError as error:
         print(f"  next_member() on empty -> IndexError: {error}")
+
+    print("\n=== C6. Linked list ===")
+    history = LoanHistory()
+    print(f"LoanHistory for M101 Anitha R: count() -> {history.count()}, to_list() -> {history.to_list()}")
+    for loan in (("L01", "Python Crash Path"), ("L02", "The Silent River"),
+                 ("L03", "Algorithms Made Easy"), ("L12", "Python for Data")):
+        history.append(loan)
+        print(f"  append({loan}) -> count {history.count()}")
+    print(f"  to_list() -> {history.to_list()}")
+    print(f"  count() -> {history.count()}")

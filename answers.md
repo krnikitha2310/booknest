@@ -1233,3 +1233,40 @@ Waitlist for ISBN-1005 Monsoon Letters:
   next_member() -> 'M102', length 0
   next_member() on empty -> IndexError: Waitlist is empty: no member is waiting
 ```
+
+---
+
+### C6. Linked list
+
+**`Node`** holds one loan (`data`) and `next`, a reference to the following node, or `None` for the last one.
+
+**`LoanHistory`** stores only `head`, the first node. The loans are chained head → next → next … → `None`, in the order they happened.
+
+- **`append(data)`:** if the list is empty, the new node becomes the head. Otherwise it starts at the head, follows `next` until it reaches the node whose `next` is `None`, and links the new node there.
+- **`to_list()`:** walks from the head to the end, copying each node's data into a Python list.
+- **`count()`:** walks the same way, adding 1 per node.
+
+The test data is M101 Anitha R's four loans from the Appendix, in date order: L01, L02, L03 and L12.
+
+```
+head → [L01 Python Crash Path] → [L02 The Silent River] → [L03 Algorithms Made Easy] → [L12 Python for Data] → None
+```
+
+#### The cost of append without a tail pointer
+
+With only a head pointer, the list doesn't know where its last node is. Every `append` has to start at the head and step through every node to find the end, so appending to a list of n loans costs **O(n)**. Building a history of n loans one by one costs 1 + 2 + … + (n − 1), which is **O(n²)** in total. For Anitha's 4th loan (L12), `append` had to step past L01, L02 and L03 first.
+
+**Fix:** also keep a `tail` reference to the last node. Then `append` just does `tail.next = new_node; tail = new_node`, which is **O(1)** however long the history is. Likewise, keeping a running size counter would make `count()` O(1) instead of a full traversal. Here `count()` traverses, as the question asks.
+
+**Output:**
+
+```
+=== C6. Linked list ===
+LoanHistory for M101 Anitha R: count() -> 0, to_list() -> []
+  append(('L01', 'Python Crash Path')) -> count 1
+  append(('L02', 'The Silent River')) -> count 2
+  append(('L03', 'Algorithms Made Easy')) -> count 3
+  append(('L12', 'Python for Data')) -> count 4
+  to_list() -> [('L01', 'Python Crash Path'), ('L02', 'The Silent River'), ('L03', 'Algorithms Made Easy'), ('L12', 'Python for Data')]
+  count() -> 4
+```
