@@ -1188,3 +1188,48 @@ A book is checked *before* it's added to the dict, so it can't be paired with it
     T. Bose: ['Never Odd or Even']
     M. Khan: ['Python for Data']
 ```
+
+---
+
+### C5. Stack and queue
+
+#### `UndoStack`: a stack on a Python list (last in, first out)
+
+Undo has to reverse the *most recent* action first, which is exactly what a stack does. The end of the list is the top: `push` is `list.append()`, `pop` is `list.pop()`, and `peek` reads `list[-1]`. All of these work at the end of the list, so they're O(1) and nothing has to shift. `is_empty` checks the length.
+
+#### `Waitlist`: a queue on `collections.deque` (first in, first out)
+
+Reservations must be fair: whoever joined first gets the book first. `join` adds to the back with `append()`, and `next_member` takes from the front with `popleft()`. Both are O(1) on a deque. `length` returns `len()`.
+
+#### Clear errors when empty
+
+`pop()` and `peek()` on an empty stack, and `next_member()` on an empty waitlist, check first and raise `IndexError` with a message that says what's wrong, e.g. "UndoStack is empty: nothing to undo". Without the check, the caller would get Python's general "pop from empty list", which doesn't say *which* structure was empty or why.
+
+#### Why a list is a poor choice for the queue
+
+A queue removes from the *front*. On a list, `list.pop(0)` removes item 0, and then every remaining item has to shift one place left to fill the gap. That makes each removal **O(n)**, so serving a waitlist of n members costs O(n²) in total. A `deque` is built to add and remove at both ends without shifting anything, so `popleft()` is **O(1)**. (A list is fine for the stack because a stack only works at the *end* of the list.)
+
+**Output:** the waitlist uses Monsoon Letters, which has 0 copies available in the database.
+
+```
+=== C5. Stack and queue ===
+UndoStack: is_empty() -> True
+  push('borrow M101 ISBN-1001')
+  push('borrow M101 ISBN-1003')
+  push('return M101 ISBN-1005')
+  peek() -> 'return M101 ISBN-1005'
+  pop() -> 'return M101 ISBN-1005'
+  pop() -> 'borrow M101 ISBN-1003'
+  pop() -> 'borrow M101 ISBN-1001'
+  is_empty() -> True
+  pop() on empty -> IndexError: UndoStack is empty: nothing to undo
+  peek() on empty -> IndexError: UndoStack is empty: nothing to peek at
+Waitlist for ISBN-1005 Monsoon Letters:
+  join('M104') -> length 1
+  join('M106') -> length 2
+  join('M102') -> length 3
+  next_member() -> 'M104', length 2
+  next_member() -> 'M106', length 1
+  next_member() -> 'M102', length 0
+  next_member() on empty -> IndexError: Waitlist is empty: no member is waiting
+```

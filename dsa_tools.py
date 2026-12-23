@@ -3,6 +3,8 @@
 Every function states its time and space complexity (n = number of items).
 """
 
+from collections import deque
+
 # Test data: the same 10 books as the database, each book as a dictionary.
 BOOKS = [
     {"isbn": "ISBN-1001", "title": "Python Crash Path", "author": "R. Menon", "genre": "Programming", "price": 550},
@@ -181,6 +183,64 @@ def group_by_author(books):
     return groups
 
 
+# ---------------------------------------------------------------------------
+# C5. Stack and queue
+# ---------------------------------------------------------------------------
+
+class UndoStack:
+    """Last in, first out: the librarian's most recent action is undone first.
+
+    Built on a Python list; the end of the list is the top of the stack.
+    """
+
+    def __init__(self):
+        self._items = []
+
+    def push(self, action):
+        """Add action on top. Time O(1) amortised. Space O(1)."""
+        self._items.append(action)
+
+    def pop(self):
+        """Remove and return the top action. Time O(1). Space O(1)."""
+        if self.is_empty():
+            raise IndexError("UndoStack is empty: nothing to undo")
+        return self._items.pop()
+
+    def peek(self):
+        """Return the top action without removing it. Time O(1). Space O(1)."""
+        if self.is_empty():
+            raise IndexError("UndoStack is empty: nothing to peek at")
+        return self._items[-1]
+
+    def is_empty(self):
+        """Time O(1). Space O(1)."""
+        return len(self._items) == 0
+
+
+class Waitlist:
+    """First in, first out: members are served in the order they reserved.
+
+    Built on collections.deque, which adds and removes at both ends in O(1).
+    """
+
+    def __init__(self):
+        self._members = deque()
+
+    def join(self, member):
+        """Add member to the back of the queue. Time O(1). Space O(1)."""
+        self._members.append(member)
+
+    def next_member(self):
+        """Remove and return the member at the front. Time O(1). Space O(1)."""
+        if not self._members:
+            raise IndexError("Waitlist is empty: no member is waiting")
+        return self._members.popleft()
+
+    def length(self):
+        """Number of members waiting. Time O(1). Space O(1)."""
+        return len(self._members)
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -217,3 +277,34 @@ if __name__ == "__main__":
     print("(d) group_by_author(BOOKS):")
     for author, titles in group_by_author(BOOKS).items():
         print(f"    {author}: {titles}")
+
+    print("\n=== C5. Stack and queue ===")
+    undo = UndoStack()
+    print(f"UndoStack: is_empty() -> {undo.is_empty()}")
+    for action in ("borrow M101 ISBN-1001", "borrow M101 ISBN-1003", "return M101 ISBN-1005"):
+        undo.push(action)
+        print(f"  push({action!r})")
+    print(f"  peek() -> {undo.peek()!r}")
+    while not undo.is_empty():
+        print(f"  pop() -> {undo.pop()!r}")
+    print(f"  is_empty() -> {undo.is_empty()}")
+    try:
+        undo.pop()
+    except IndexError as error:
+        print(f"  pop() on empty -> IndexError: {error}")
+    try:
+        undo.peek()
+    except IndexError as error:
+        print(f"  peek() on empty -> IndexError: {error}")
+
+    waitlist = Waitlist()
+    print("Waitlist for ISBN-1005 Monsoon Letters:")
+    for member_id in ("M104", "M106", "M102"):
+        waitlist.join(member_id)
+        print(f"  join({member_id!r}) -> length {waitlist.length()}")
+    while waitlist.length() > 0:
+        print(f"  next_member() -> {waitlist.next_member()!r}, length {waitlist.length()}")
+    try:
+        waitlist.next_member()
+    except IndexError as error:
+        print(f"  next_member() on empty -> IndexError: {error}")
