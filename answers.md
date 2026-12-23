@@ -1014,3 +1014,34 @@ class GuestMember(Member):
 
 Python only renames a double-underscore attribute: `__loans` becomes `_Member__loans` (name mangling), so `member._Member__loans` still reaches it, as the B2 output shows.
 Privacy in Python is a convention, not a lock: `_` and `__` tell other programmers "don't touch", and the language trusts them to respect that rather than stopping them.
+
+---
+
+## Part C: Data Structures & Algorithms
+
+Code: [dsa_tools.py](dsa_tools.py). Run with `python dsa_tools.py`. The test data is the same 10 books as the database, each one a dictionary of isbn, title, author, genre and price. Every function's docstring states its time and space complexity, and C8 collects them in one table.
+
+### C1. Searching
+
+**`linear_search(items, target)`** checks each item from the start until it finds the target, and returns its index, or -1 if it reaches the end.
+
+**`binary_search(sorted_items, target)`** returns `(index, steps)`. Each step looks at the middle item of the current range. If that is the target, it stops. If the middle item is smaller than the target, the target can only be in the right half, so the left half is discarded, and the other way round. `steps` counts how many middle items were compared.
+
+**Trace for ISBN-1008** (10 items, indexes 0–9):
+1. low 0, high 9 → mid 4 = ISBN-1005. Smaller than ISBN-1008, so low = 5.
+2. low 5, high 9 → mid 7 = ISBN-1008. **Found at index 7 in 2 steps.**
+
+**Trace for ISBN-2000:** mid 4 (1005), then 7 (1008), then 8 (1009), then 9 (1010). Each is smaller, low passes high, so it's **not found after 4 steps**. Linear search would need all 10 comparisons to say the same.
+
+**Output:**
+
+```
+=== C1. Searching (ISBN list) ===
+ISBN list: ['ISBN-1001', 'ISBN-1002', 'ISBN-1003', 'ISBN-1004', 'ISBN-1005', 'ISBN-1006', 'ISBN-1007', 'ISBN-1008', 'ISBN-1009', 'ISBN-1010']
+linear_search(ISBNS, 'ISBN-1008') -> 7
+linear_search(ISBNS, 'ISBN-2000') -> -1
+binary_search(ISBNS, 'ISBN-1008') -> index 7, steps 2
+binary_search(ISBNS, 'ISBN-2000') -> index -1, steps 4
+```
+
+**Why binary search needs a sorted list:** throwing away half the list is only safe if the order guarantees the target can't be there. In a sorted list, everything left of the middle is smaller and everything right of it is bigger, so one comparison tells you which side to keep. In an unsorted list, the target could sit on either side, so discarding a half could throw it away and give a wrong "not found". Here the ISBNs happen to be stored in order, and they compare correctly as strings because they all have the same `ISBN-` prefix and four digits.

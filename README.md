@@ -77,6 +77,14 @@ Each query is labelled with its question number (A4–A9).
 python booknest.py
 ```
 
+### Part C: `dsa_tools.py`
+
+```bash
+python dsa_tools.py
+```
+
+The test block prints the result of every function, grouped by question (C1–C7).
+
 ## 5. Deactivate the venv
 
 ```bash
@@ -92,4 +100,5 @@ deactivate
 | `schema.sql` | Part A: DDL and data |
 | `queries.sql` | Part A: queries labelled by question number |
 | `booknest.py` | Part B: OOP model |
+| `dsa_tools.py` | Part C: DSA functions with a test block |
 | `answers.md` | Written answers, ER diagram, outputs |
