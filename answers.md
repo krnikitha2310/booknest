@@ -702,3 +702,52 @@ BorrowLimitError: Celina D has reached the limit of 3 books
 [StudentMember] M101 | Anitha R | anitha@example.com | holding 2/3
 [StaffMember] M102 | Bharath K | bharath@example.com | holding 0/5 | staff rate Rs.2/day
 ```
+
+---
+
+### B4. Encapsulation & abstraction
+
+Code: [booknest.py](booknest.py), `Book.available`, `Member.loans` and the abstract members of `Member`.
+
+**Encapsulation** means keeping an object's data behind its own methods, so outside code can't put it into an invalid state. **Abstraction** means showing what an object can do and hiding how it does it.
+
+#### 1. `@property` with a validated setter (`Book.available`)
+
+The real value is stored in `_available`. Outside code reads and writes `book.available` as though it were a plain attribute, but each write goes through the setter. The setter raises `ValueError` if the value is below 0 or above `_copies`. So a book can never show −1 copies, or more copies than the library owns. `Member.borrow()` and `return_book()` also change the count through `book.available -= 1` / `+= 1`, so they get the same check.
+
+#### 2. Private loans list exposed safely (`Member.__loans`)
+
+- `__loans` is name-mangled to `_Member__loans`, so `member.__loans` doesn't work from outside.
+- The `loans` property returns `list(self.__loans)`, which is a **new copy** each time. Code that receives the copy can clear it or append to it without touching the member's real list.
+- `loans` has no setter, so `member.loans = []` fails.
+- The only way to change the list is through `borrow()` and `return_book()`. Those methods check the borrow limit and keep the book's available count in step.
+
+The copy is shallow: it holds the same `Book` objects. That's fine here, because `Book` guards its own count with the `available` setter.
+
+#### 3. ABC with abstract members (`Member`)
+
+`Member` inherits from `ABC` and marks `borrow_limit` (a property) and `fine_per_day()` with `@abstractmethod`. Python then refuses to create:
+- a plain `Member`, because it's only an idea of a member, not a real kind of member;
+- any subclass that forgets one of the two abstract members.
+
+The rest of the code (`borrow()`, `return_book()`, and later `Library`) works with "a Member" and calls `borrow_limit` and `fine_per_day()` without knowing whether it has a student or a staff member. That is the abstraction: the rules differ per subclass, but callers use one interface.
+
+**Output:** a short demo script imports from `booknest.py`:
+
+```
+--- 1. @property with a validated setter ---
+b.available = 3 (read through the property)
+after b.available = 1 -> 1
+b.available = -1 -> ValueError: available must be between 0 and 3 for 'The Silent River', got -1
+b.available = 4 -> ValueError: available must be between 0 and 3 for 'The Silent River', got 4
+0-copy book, available = 2 -> ValueError: available must be between 0 and 0 for 'Zero Copy Book', got 2
+--- 2. Private loans list, exposed only as a copy ---
+cleared the copy: len(copy) = 0, len(s.loans) = 1
+s.loans is s.loans -> False (a new list every time)
+s.loans = [] -> AttributeError: property 'loans' of 'StudentMember' object has no setter
+s.__loans -> AttributeError: 'StudentMember' object has no attribute '__loans'
+--- 3. ABC with abstract members ---
+Member(...) -> TypeError: Can't instantiate abstract class Member without an implementation for abstract methods 'borrow_limit', 'fine_per_day'
+HalfMember(...) -> TypeError: Can't instantiate abstract class HalfMember without an implementation for abstract method 'borrow_limit'
+StudentMember(...) works -> [StudentMember] M101 | Anitha R | anitha@example.com | holding 1/3
+```
