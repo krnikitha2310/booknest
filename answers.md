@@ -1138,3 +1138,53 @@ is_palindrome_title('Never Odd or Even') -> True
 is_palindrome_title('Monsoon Letters') -> False
 is_palindrome_title('Step on no pets!') -> True
 ```
+
+---
+
+### C4. Hashing
+
+Dicts and sets are hash tables. Python turns the key into a number (its hash) that points almost straight to where the value is stored, so a lookup, insert or membership test takes **O(1) on average**, with no scan through the data. Every function here makes one pass over the data, so each is O(n).
+
+#### (a) `genre_frequency(books)`: dict
+
+For each book, `counts[genre] = counts.get(genre, 0) + 1`. `get(..., 0)` returns 0 the first time a genre is seen. Result: Programming 3, Data 3, Fiction 4 (10 books in total).
+
+#### (b) `find_duplicates(isbns)`: set
+
+A `seen` set holds every ISBN met so far. If an ISBN is already in `seen`, it goes into `duplicates`. The real ISBN list has no duplicates, so the result is an empty set. To show the function working, a second test adds three repeated ISBNs. Because `duplicates` is also a set, ISBN-1003 is reported once even though it appears three times. A nested-loop version, comparing every pair, would be O(n²).
+
+#### (c) `two_sum_budget(books, budget)`: one pass with a dict
+
+For each book, the other book would need to cost `budget − price`. A dict maps price → title for the books already passed, so "have I seen that price?" is one O(1) lookup. If yes, the pair is returned. If not, the current book is added and the loop moves on.
+
+| Budget | Result | Why |
+|---|---|---|
+| 900 | Python Crash Path + The Silent River | At The Silent River (350), 900 − 350 = 550 was already seen (Python Crash Path) |
+| 1000 | The Silent River + Algorithms Made Easy | At Algorithms Made Easy (650), 1000 − 650 = 350 was already seen. (Learning SQL Fast 480 + Cloud Basics 520 also works, but the question asks for *any* pair, and the first one found is returned.) |
+| 100 | None | The cheapest book is Rs.299, so no two prices can add up to 100 |
+
+A book is checked *before* it's added to the dict, so it can't be paired with itself, e.g. one Rs.500 book for a budget of 1000.
+
+#### (d) `group_by_author(books)`
+
+`groups.setdefault(author, []).append(title)` creates an empty list the first time an author appears, then appends to it. Titles stay in list order. R. Menon, A. Iyer and K. Das each have two books.
+
+**Output:**
+
+```
+=== C4. Hashing ===
+(a) genre_frequency(BOOKS) -> {'Programming': 3, 'Data': 3, 'Fiction': 4}
+(b) find_duplicates(ISBNS) -> set()
+    find_duplicates(ISBNS + ['ISBN-1003', 'ISBN-1008', 'ISBN-1003']) -> ['ISBN-1003', 'ISBN-1008']
+(c) two_sum_budget(BOOKS, 900) -> ('Python Crash Path', 'The Silent River')
+(c) two_sum_budget(BOOKS, 1000) -> ('The Silent River', 'Algorithms Made Easy')
+(c) two_sum_budget(BOOKS, 100) -> None
+(d) group_by_author(BOOKS):
+    R. Menon: ['Python Crash Path', 'Learning SQL Fast']
+    A. Iyer: ['Data Stories', 'Cloud Basics']
+    K. Das: ['The Silent River', 'Hill Station Tales']
+    S. Rao: ['Monsoon Letters']
+    P. Nair: ['Algorithms Made Easy']
+    T. Bose: ['Never Odd or Even']
+    M. Khan: ['Python for Data']
+```

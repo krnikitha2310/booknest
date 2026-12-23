@@ -119,6 +119,68 @@ def is_palindrome_title(title):
     return True
 
 
+# ---------------------------------------------------------------------------
+# C4. Hashing
+# ---------------------------------------------------------------------------
+
+def genre_frequency(books):
+    """Return a dict of genre -> number of books in that genre.
+
+    Time O(n): one pass, each dict update is O(1) on average.
+    Space O(g) for g distinct genres.
+    """
+    counts = {}
+    for book in books:
+        counts[book["genre"]] = counts.get(book["genre"], 0) + 1
+    return counts
+
+
+def find_duplicates(isbns):
+    """Return the set of ISBNs that appear more than once.
+
+    A 'seen' set remembers every ISBN met so far; meeting one again
+    means it is a duplicate.
+    Time O(n): one pass, set lookup/insert is O(1) on average. Space O(n).
+    """
+    seen = set()
+    duplicates = set()
+    for isbn in isbns:
+        if isbn in seen:
+            duplicates.add(isbn)
+        else:
+            seen.add(isbn)
+    return duplicates
+
+
+def two_sum_budget(books, budget):
+    """Return (title1, title2) for any two books whose prices add up exactly
+    to budget, or None. One pass over the books.
+
+    For each book, the price still needed is budget - price. A dict of
+    price -> title for the books already seen answers "have I seen that
+    price?" in O(1).
+    Time O(n): one pass with O(1) average lookups. Space O(n) for the dict.
+    """
+    seen = {}
+    for book in books:
+        needed = budget - book["price"]
+        if needed in seen:
+            return seen[needed], book["title"]
+        seen[book["price"]] = book["title"]
+    return None
+
+
+def group_by_author(books):
+    """Return a dict of author -> list of their titles (in list order).
+
+    Time O(n): one pass, O(1) average dict operations. Space O(n).
+    """
+    groups = {}
+    for book in books:
+        groups.setdefault(book["author"], []).append(book["title"])
+    return groups
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -143,3 +205,15 @@ if __name__ == "__main__":
     print("\n=== C3. Strings + two pointers ===")
     for title in ("Never Odd or Even", "Monsoon Letters", "Step on no pets!"):
         print(f"is_palindrome_title({title!r}) -> {is_palindrome_title(title)}")
+
+    print("\n=== C4. Hashing ===")
+    print(f"(a) genre_frequency(BOOKS) -> {genre_frequency(BOOKS)}")
+    isbns_with_repeats = ISBNS + ["ISBN-1003", "ISBN-1008", "ISBN-1003"]
+    print(f"(b) find_duplicates(ISBNS) -> {find_duplicates(ISBNS)}")
+    print(f"    find_duplicates(ISBNS + ['ISBN-1003', 'ISBN-1008', 'ISBN-1003']) -> "
+          f"{sorted(find_duplicates(isbns_with_repeats))}")
+    for budget in (900, 1000, 100):
+        print(f"(c) two_sum_budget(BOOKS, {budget}) -> {two_sum_budget(BOOKS, budget)}")
+    print("(d) group_by_author(BOOKS):")
+    for author, titles in group_by_author(BOOKS).items():
+        print(f"    {author}: {titles}")
