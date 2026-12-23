@@ -619,3 +619,47 @@ The code follows the same basics throughout: 4-space indentation, f-strings for 
 (.venv) > python -m pip install -r requirements.txt
 (no packages to install - completed without errors)
 ```
+
+---
+
+### B2. Classes, objects, `__init__`
+
+Code: [booknest.py](booknest.py), classes `Book` and `Member`.
+
+**Use of `self`:** `self` is the object being created or used. Inside `__init__`, `self.title = title` stores the value on that one object, so `b1` and `b2` each keep their own `title`, `price` and so on. Methods such as `describe()` read the object's data through `self`.
+
+**Instance vs class attribute:**
+
+| | Defined | Shared? | Example |
+|---|---|---|---|
+| Instance attribute | in `__init__` with `self.x = ...` | No, one value per object | `isbn`, `title`, `author`, `genre`, `price` |
+| Class attribute | in the class body | Yes, one value for the whole class | `Book.total_books` |
+
+`total_books` is updated as `Book.total_books += 1`. Writing `self.total_books += 1` would create a new instance attribute on that one book and leave the class counter at 0.
+
+**Naming conventions:**
+
+| Convention | Meaning | In BookNest |
+|---|---|---|
+| `public` | Free for any code to use | `isbn`, `title`, `member_id`, `name`, `email` |
+| `_protected` | "Internal, don't touch from outside." This is only a convention; Python does not enforce it | `Book._copies` (default 1), `Book._available` behind the `available` property |
+| `__private` | Python renames it to `_ClassName__name` (name mangling), so outside code and subclasses can't reach it by accident | `Member.__loans`, read only through the `loans` property, which returns a copy |
+
+`available` is a `@property`. Its setter raises `ValueError` when the value is below 0 or above `_copies`.
+
+**Output:** a short demo script imports `Book` and `Member`. Because `Member` is abstract, the demo uses a demo-only subclass. The StudentMember and StaffMember subclasses come in a later question.
+
+```
+[Book] ISBN-1001 | Python Crash Path by R. Menon | Programming | Rs.550 | available 2/2
+[Book] ISBN-1002 | Data Stories by A. Iyer | Data | Rs.420 | available 1/1
+Book.total_books = 2
+b1.total_books is Book.total_books -> True
+b1.title = 'Python Crash Path', b2.title = 'Data Stories'
+b2._copies (default) = 1
+ValueError: available must be between 0 and 1 for 'Data Stories', got 2
+[DemoMember] M101 | Anitha R | anitha@example.com | holding 0/3
+after appending to the copy: len(m.loans) = 0
+AttributeError: 'DemoMember' object has no attribute '__loans'
+name-mangled: m._Member__loans = []
+TypeError: Can't instantiate abstract class Member without an implementation for abstract methods 'borrow_limit', 'fine_per_day'
+```
