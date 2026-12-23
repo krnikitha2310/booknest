@@ -3,7 +3,9 @@
 Every function states its time and space complexity (n = number of items).
 """
 
+import time
 from collections import deque
+from functools import lru_cache
 
 # Test data: the same 10 books as the database, each book as a dictionary.
 BOOKS = [
@@ -20,6 +22,11 @@ BOOKS = [
 ]
 
 ISBNS = [book["isbn"] for book in BOOKS]
+
+# Test data for C7: a nested dict of shelf sections and book counts.
+SHELF = {"Fiction": {"Novels": 12, "Short stories": 5},
+         "Tech": {"Python": 8, "Data": {"SQL": 4, "Cloud": 3}},
+         "Magazines": 6}
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +309,58 @@ class LoanHistory:
         return total
 
 
+# ---------------------------------------------------------------------------
+# C7. Recursion
+# ---------------------------------------------------------------------------
+
+def sum_of_digits(n):
+    """Return the sum of the digits of a non-negative integer n.
+
+    Time O(d) for d digits (one call per digit). Space O(d) call stack.
+    """
+    if n < 10:                              # base case: a single digit
+        return n
+    return n % 10 + sum_of_digits(n // 10)  # recursive case: last digit + the rest
+
+
+def count_books(shelf):
+    """Return the total number of books in a nested dict of sections.
+
+    A value is either a number of books or another dict of sub-sections.
+    Time O(s) for s sections and sub-sections in total.
+    Space O(depth) call stack.
+    """
+    total = 0
+    for value in shelf.values():
+        if isinstance(value, dict):
+            total += count_books(value)     # recursive case: a sub-section
+        else:
+            total += value                  # base case: a plain count of books
+    return total
+
+
+def fib(n):
+    """Return the nth Fibonacci number (fib(0) = 0, fib(1) = 1), naively.
+
+    Time O(2^n): each call makes two more calls. Space O(n) call stack.
+    """
+    if n < 2:                               # base case: fib(0) = 0, fib(1) = 1
+        return n
+    return fib(n - 1) + fib(n - 2)          # recursive case
+
+
+@lru_cache(maxsize=None)
+def fib_memo(n):
+    """Return the nth Fibonacci number, remembering every answer (memoisation).
+
+    Each fib_memo(k) is computed once, then read from the cache.
+    Time O(n). Space O(n) for the cache and call stack.
+    """
+    if n < 2:                               # base case
+        return n
+    return fib_memo(n - 1) + fib_memo(n - 2)  # recursive case
+
+
 if __name__ == "__main__":
     print("=== C1. Searching (ISBN list) ===")
     print(f"ISBN list: {ISBNS}")
@@ -379,3 +438,16 @@ if __name__ == "__main__":
         print(f"  append({loan}) -> count {history.count()}")
     print(f"  to_list() -> {history.to_list()}")
     print(f"  count() -> {history.count()}")
+
+    print("\n=== C7. Recursion ===")
+    print(f"(a) sum_of_digits(2026) -> {sum_of_digits(2026)}")
+    print(f"(b) count_books(SHELF) -> {count_books(SHELF)}")
+    print(f"(c) fib(n) for n = 0..10 -> {[fib(n) for n in range(11)]}")
+    start = time.perf_counter()
+    naive_result = fib(35)
+    naive_seconds = time.perf_counter() - start
+    start = time.perf_counter()
+    memo_result = fib_memo(35)
+    memo_seconds = time.perf_counter() - start
+    print(f"    naive fib(35)    -> {naive_result} in {naive_seconds:.3f} s")
+    print(f"    fib_memo(35)     -> {memo_result} in {memo_seconds:.6f} s")

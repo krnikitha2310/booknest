@@ -1270,3 +1270,59 @@ LoanHistory for M101 Anitha R: count() -> 0, to_list() -> []
   to_list() -> [('L01', 'Python Crash Path'), ('L02', 'The Silent River'), ('L03', 'Algorithms Made Easy'), ('L12', 'Python for Data')]
   count() -> 4
 ```
+
+---
+
+### C7. Recursion
+
+A recursive function calls itself on a smaller version of the same problem. It needs a **base case**, a version small enough to answer directly that stops the calls, and a **recursive case** that moves the problem towards the base case. Each function in [dsa_tools.py](dsa_tools.py) marks both with comments.
+
+#### (a) `sum_of_digits(n)`
+
+```python
+if n < 10:                              # base case: a single digit
+    return n
+return n % 10 + sum_of_digits(n // 10)  # recursive case: last digit + the rest
+```
+
+`n % 10` is the last digit and `n // 10` drops it. For 2026: 6 + sum_of_digits(202) → 2 + sum_of_digits(20) → 0 + sum_of_digits(2) → 2 (base case). Adding back up: 2 + 0 + 2 + 6 = **10**.
+
+#### (b) `count_books(shelf)`
+
+```python
+for value in shelf.values():
+    if isinstance(value, dict):
+        total += count_books(value)     # recursive case: a sub-section
+    else:
+        total += value                  # base case: a plain count of books
+```
+
+Each value is either a number, which is added directly, or another dict, which is counted the same way. This works however deep the nesting goes. "Data" sits two levels down inside "Tech".
+Fiction (12 + 5 = 17) + Tech (8 + (4 + 3) = 15) + Magazines 6 = **38**.
+
+#### (c) `fib(n)`
+
+```python
+if n < 2:                               # base case: fib(0) = 0, fib(1) = 1
+    return n
+return fib(n - 1) + fib(n - 2)          # recursive case
+```
+
+#### Why naive `fib(35)` is slow
+
+Each call makes **two** more calls, so the number of calls roughly doubles with every step of n: **O(2ⁿ)**. Most of that work is repeated. `fib(35)` calls `fib(34)` and `fib(33)`, but `fib(34)` calls `fib(33)` again, and so on all the way down. In total, `fib(35)` makes **29,860,703 calls** to produce one number. For example, it works out `fib(30)` 8 times and `fib(2)` 5,702,887 times. In the run below it took about 5.7 seconds.
+
+#### One fix: memoisation
+
+Remember each answer the first time it's worked out, and look it up after that. `fib_memo` is the same function with `@functools.lru_cache` added, which stores results in a dict keyed by n. Each `fib_memo(k)` for k = 0 … 35 is now computed only **once**, so the time drops to **O(n)**: 36 real computations instead of nearly 30 million calls. In the run below, it gave the same answer in a fraction of a millisecond. (A plain loop that keeps only the last two values would also be O(n) time, using O(1) space.)
+
+**Output:** the times vary from run to run and machine to machine.
+
+```
+=== C7. Recursion ===
+(a) sum_of_digits(2026) -> 10
+(b) count_books(SHELF) -> 38
+(c) fib(n) for n = 0..10 -> [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+    naive fib(35)    -> 9227465 in 5.817 s
+    fib_memo(35)     -> 9227465 in 0.000222 s
+```
