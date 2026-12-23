@@ -31,3 +31,37 @@ SELECT book_id, title, price
 FROM   books
 ORDER  BY price DESC
 LIMIT  3;
+
+-- =====================================================================
+-- A5. Joins
+-- =====================================================================
+
+-- A5(a) INNER JOIN: every book currently on loan (not returned) with
+--       member name, title and due date, earliest due date first.
+SELECT l.loan_id, m.name AS member_name, b.title, l.due_date
+FROM   loans   AS l
+INNER JOIN books   AS b ON b.book_id   = l.book_id
+INNER JOIN members AS m ON m.member_id = l.member_id
+WHERE  l.return_date IS NULL
+ORDER  BY l.due_date ASC;
+
+-- A5(b) LEFT JOIN: books that have never been borrowed.
+SELECT b.book_id, b.title
+FROM   books AS b
+LEFT JOIN loans AS l ON l.book_id = b.book_id
+WHERE  l.loan_id IS NULL;
+
+-- A5(c) RIGHT JOIN: every member with their number of loans,
+--       including members with none.
+SELECT m.member_id, m.name, COUNT(l.loan_id) AS loan_count
+FROM   loans AS l
+RIGHT JOIN members AS m ON m.member_id = l.member_id
+GROUP  BY m.member_id, m.name
+ORDER  BY m.member_id;
+
+-- A5(d) FULL OUTER JOIN of books and loans (supporting query for the
+--       written explanation in answers.md).
+SELECT b.book_id, b.title, l.loan_id, l.member_id
+FROM   books AS b
+FULL OUTER JOIN loans AS l ON l.book_id = b.book_id
+ORDER  BY b.book_id, l.loan_id;

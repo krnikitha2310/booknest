@@ -219,3 +219,114 @@ B09     | Python for Data      | 600
 B01     | Python Crash Path    | 550
 (3 rows)
 ```
+
+---
+
+### A5. Joins
+
+Queries: [queries.sql](queries.sql), section A5. Run on SQLite 3.50.4. RIGHT JOIN and FULL OUTER JOIN need SQLite 3.39 or later.
+
+#### A5(a) INNER JOIN: books currently on loan, earliest due date first
+
+```sql
+SELECT l.loan_id, m.name AS member_name, b.title, l.due_date
+FROM   loans   AS l
+INNER JOIN books   AS b ON b.book_id   = l.book_id
+INNER JOIN members AS m ON m.member_id = l.member_id
+WHERE  l.return_date IS NULL
+ORDER  BY l.due_date ASC;
+```
+
+```
+loan_id | member_name | title                | due_date
+--------+-------------+----------------------+-----------
+L02     | Anitha R    | The Silent River     | 2026-12-04
+L05     | Bharath K   | Learning SQL Fast    | 2026-12-09
+L03     | Anitha R    | Algorithms Made Easy | 2026-12-15
+L07     | Celina D    | Monsoon Letters      | 2026-12-16
+L11     | Dinesh M    | The Silent River     | 2026-12-17
+L10     | Eswari P    | Python Crash Path    | 2026-12-19
+L12     | Anitha R    | Python for Data      | 2026-12-22
+(7 rows)
+```
+
+INNER JOIN keeps only loans that have a matching book and member. `return_date IS NULL` limits the result to books not yet returned.
+
+#### A5(b) LEFT JOIN: books that have never been borrowed
+
+```sql
+SELECT b.book_id, b.title
+FROM   books AS b
+LEFT JOIN loans AS l ON l.book_id = b.book_id
+WHERE  l.loan_id IS NULL;
+```
+
+```
+book_id | title
+--------+-------------------
+B10     | Hill Station Tales
+(1 rows)
+```
+
+LEFT JOIN keeps every book. Where a book has no loan, the loan columns come back as NULL, so filtering on `l.loan_id IS NULL` leaves only the books that were never lent.
+
+#### A5(c) RIGHT JOIN: every member with their number of loans
+
+```sql
+SELECT m.member_id, m.name, COUNT(l.loan_id) AS loan_count
+FROM   loans AS l
+RIGHT JOIN members AS m ON m.member_id = l.member_id
+GROUP  BY m.member_id, m.name
+ORDER  BY m.member_id;
+```
+
+```
+member_id | name      | loan_count
+----------+-----------+-----------
+M101      | Anitha R  | 4
+M102      | Bharath K | 2
+M103      | Celina D  | 2
+M104      | Dinesh M  | 2
+M105      | Eswari P  | 2
+M106      | Faizal A  | 0
+(6 rows)
+```
+
+RIGHT JOIN keeps every row from the right-hand table (`members`), even with no matching loan. `COUNT(l.loan_id)` counts only non-NULL values, so Faizal A shows 0 rather than 1.
+
+#### A5(d) What a FULL OUTER JOIN of books and loans would return
+
+A FULL OUTER JOIN returns three kinds of rows:
+1. **Matched rows:** every loan paired with its book (12 rows, one per loan; a book borrowed twice appears twice).
+2. **Books with no loan:** these appear once, with NULL in all loan columns. Here that is only **B10 Hill Station Tales**.
+3. **Loans with no book:** these would appear with NULL book columns. Here there are **none**, because the foreign key `loans.book_id → books.book_id` makes such a loan impossible.
+
+So the result is **13 rows**: 12 matched plus 1 unborrowed book. In this database it gives the same result as `books LEFT JOIN loans`, because the foreign key rules out the third kind of row.
+
+Supporting query and output (`None` is how Python prints NULL):
+
+```sql
+SELECT b.book_id, b.title, l.loan_id, l.member_id
+FROM   books AS b
+FULL OUTER JOIN loans AS l ON l.book_id = b.book_id
+ORDER  BY b.book_id, l.loan_id;
+```
+
+```
+book_id | title                | loan_id | member_id
+--------+----------------------+---------+----------
+B01     | Python Crash Path    | L01     | M101
+B01     | Python Crash Path    | L10     | M105
+B02     | Data Stories         | L04     | M102
+B03     | The Silent River     | L02     | M101
+B03     | The Silent River     | L11     | M104
+B04     | Learning SQL Fast    | L05     | M102
+B05     | Monsoon Letters      | L07     | M103
+B06     | Algorithms Made Easy | L03     | M101
+B07     | Never Odd or Even    | L08     | M104
+B08     | Cloud Basics         | L09     | M105
+B09     | Python for Data      | L06     | M103
+B09     | Python for Data      | L12     | M101
+B10     | Hill Station Tales   | None    | None
+(13 rows)
+```
