@@ -110,4 +110,5 @@ deactivate
 | `booknest.py` | Part B: OOP model |
 | `dsa_tools.py` | Part C: DSA functions with a test block |
 | `db_layer.py` | Part D: Python to database (sqlite3) |
-| `answers.md` | Written answers, ER diagram, outputs |
+| `answers.md` | Written answers, outputs, Big-O table |
+| `er_diagram.svg` | ER diagram image (shown in `answers.md`) |
