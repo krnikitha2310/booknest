@@ -572,3 +572,53 @@ A return touches two tables, `loans` (return date and fine) and `books` (availab
 - **Consistency (rules always hold):** the transaction moves the database from one valid state to another. The `CHECK (available BETWEEN 0 AND copies)` constraint is still enforced: if the `available + 1` would push B03 above its 3 copies, the update fails and the transaction can be rolled back, so the rule is never broken.
 - **Isolation (no half-finished views):** while transaction 1 is running, another connection (e.g. the front desk checking whether B03 is available) can't see the new return date without the new available count. It sees either the full before state or the full after state.
 - **Durability (committed means saved):** once `COMMIT` returns, L02's return on 2026-12-15 with its Rs.55 fine and B03's available count of 2 are saved to disk, and they survive a crash or power cut straight afterwards.
+
+---
+
+### A9. Indexes
+
+Statements: [queries.sql](queries.sql), section A9.
+
+#### Plan BEFORE the index
+
+```sql
+EXPLAIN QUERY PLAN
+SELECT * FROM loans WHERE member_id = 'M101';
+```
+
+```
+id | parent | notused | detail
+---+--------+---------+-----------
+2  | 0      | 216     | SCAN loans
+(1 rows)
+```
+
+`SCAN loans` means SQLite reads **every row** of `loans` and checks `member_id` on each one: a full table scan, O(n).
+
+#### Create the index
+
+```sql
+CREATE INDEX IF NOT EXISTS idx_loans_member_id ON loans (member_id);
+```
+
+#### Plan AFTER the index
+
+```sql
+EXPLAIN QUERY PLAN
+SELECT * FROM loans WHERE member_id = 'M101';
+```
+
+```
+id | parent | notused | detail
+---+--------+---------+-----------------------------------------------------------
+3  | 0      | 61      | SEARCH loans USING INDEX idx_loans_member_id (member_id=?)
+(1 rows)
+```
+
+`SEARCH ... USING INDEX` means SQLite now looks up `'M101'` in the index, a sorted B-tree, which takes O(log n). It then reads only the matching rows (L01, L02, L03 and L12) instead of all 12. `member_id` is a good index choice because it is a foreign key that's searched often ("show this member's loans", borrow-limit checks), and it has many different values.
+
+#### When adding an index is *not* a good idea
+
+**Low-selectivity column:** an index on `members.member_type` would not help. It has only two values, `Student` and `Staff`, so a search would still match roughly half the table. Reading the index and then jumping to each row is no faster than just scanning, and often slower.
+
+**The cost is still paid:** every `INSERT`, `UPDATE` and `DELETE` on `members` must also update that index, and the index takes up disk space. So it slows down writes without speeding up reads.

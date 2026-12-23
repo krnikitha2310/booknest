@@ -194,3 +194,18 @@ SELECT l.loan_id, l.book_id, l.return_date, l.fine, b.available
 FROM   loans AS l
 JOIN   books AS b ON b.book_id = l.book_id
 WHERE  l.loan_id = 'L03';
+
+-- =====================================================================
+-- A9. Indexes
+-- =====================================================================
+
+-- A9(a) Plan BEFORE the index.
+EXPLAIN QUERY PLAN
+SELECT * FROM loans WHERE member_id = 'M101';
+
+-- A9(b) Create an index on the column used in the WHERE clause.
+CREATE INDEX IF NOT EXISTS idx_loans_member_id ON loans (member_id);
+
+-- A9(c) Plan AFTER the index.
+EXPLAIN QUERY PLAN
+SELECT * FROM loans WHERE member_id = 'M101';
