@@ -974,3 +974,43 @@ Monsoon Letters: Rs.328.90
 Total fines: Rs.26
 Total Book objects created: 6
 ```
+
+---
+
+### B7. SOLID principles, and why Python has no true private attributes
+
+#### 1. Single Responsibility Principle: a class should have one job
+
+Each class in [booknest.py](booknest.py) looks after one thing:
+
+| Class | Its one job |
+|---|---|
+| `Book` | Its own details and keeping `available` between 0 and its copies |
+| `Member` (and subclasses) | One member's loans and their rules: limit and fine rate |
+| `Library` | Finding books and members by key, and keeping the total of fines |
+| `print_report()` | Printing; it doesn't know or care what it is printing |
+
+**Example:** `Library.give_back()` doesn't work out the fine or change the book's count itself. It finds the member, then calls `member.return_book()`. The member works out the fine using its own rate, and the book's `available` setter checks the count. If the fine rule changes, only `Member` changes; if the stock rule changes, only `Book` changes. Neither change touches `Library`.
+
+#### 2. Open/Closed Principle: open for extension, closed for modification
+
+New behaviour should come from adding code, not from editing code that already works.
+
+**Example:** suppose BookNest adds a `GuestMember` who may hold 1 book and pays Rs.10 per day. That means writing one new subclass:
+
+```python
+class GuestMember(Member):
+    @property
+    def borrow_limit(self):
+        return 1
+
+    def fine_per_day(self):
+        return 10
+```
+
+`Member.borrow()`, `Member.return_book()`, every method of `Library` and `print_report()` all work with it unchanged, because they call `self.borrow_limit` and `self.fine_per_day()` instead of checking `if member_type == "Student" ... elif ...`. The existing code is closed to modification but open to extension. The abstract `Member` class also forces the new subclass to supply both rules, so it can't be half-finished by mistake.
+
+#### Why Python has no true private attributes (two lines)
+
+Python only renames a double-underscore attribute: `__loans` becomes `_Member__loans` (name mangling), so `member._Member__loans` still reaches it, as the B2 output shows.
+Privacy in Python is a convention, not a lock: `_` and `__` tell other programmers "don't touch", and the language trusts them to respect that rather than stopping them.
